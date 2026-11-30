@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>个人 VPN 完整方案</title>
+<style>
+:root{--bg:#f7f5f0;--surface:#fff;--surface2:#f0ede6;--ink:#1a1e1c;--muted:#5c665f;--line:#ddd8cc;--accent:#0f6b4f;--accent2:#b45309;--codebg:#14201b;--codeink:#d7e8dd;--warnbg:#fdf3e3;--warnline:#e5c07b;--ok:#0f6b4f}
+@media(prefers-color-scheme:dark){:root{--bg:#121614;--surface:#1b201d;--surface2:#232926;--ink:#e8ebe9;--muted:#a3ada6;--line:#333b36;--accent:#3ecf9a;--accent2:#f0b35e;--codebg:#0b100e;--warnbg:#2a2113;--warnline:#7a5c22}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.75;font-size:16px}
+a{color:var(--accent)}button{min-height:36px}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px 80px}
+.hero{padding:34px 0 8px}.hero h1{font-size:clamp(28px,5vw,42px);line-height:1.25;margin:0 0 10px;letter-spacing:-.01em}
+.hero p.lead{font-size:17px;color:var(--muted);max-width:760px;margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.chip{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px}
+.tocbox{margin:22px 0 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0}
+.tocbox .toctitle{font-weight:700;margin:0 0 4px}
+.tocbox .toclinks{margin:0;line-height:2;font-size:15px}
+.tocbox .toclinks a{text-decoration:none}
+.tocbox .toclinks a:hover{text-decoration:underline}
+section[id]{scroll-margin-top:16px}
+section{margin-top:44px}h2{font-size:24px;line-height:1.35;border-left:5px solid var(--accent);padding-left:12px;margin:0 0 6px}h3{font-size:19px;margin:26px 0 8px}h4{font-size:16px;margin:18px 0 6px}
+.sub{color:var(--muted);margin:0 0 14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+.step{border-left:4px solid var(--accent)}
+.step .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.tag{font-size:12.5px;background:var(--surface2);border-radius:6px;padding:3px 9px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:12px 0;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}th{background:var(--surface2)}
+pre{background:var(--codebg);color:var(--codeink);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,Menlo,Consolas,monospace} :not(pre)>code{background:var(--surface2);padding:1px 6px;border-radius:5px;font-size:.92em;overflow-wrap:anywhere;word-break:break-word}
+.warn{background:var(--warnbg);border:1px solid var(--warnline);border-radius:12px;padding:14px 18px;margin:14px 0}
+.okbox{border:1px solid var(--accent);border-radius:12px;padding:14px 18px;margin:14px 0;background:var(--surface)}
+ul,ol{padding-left:22px}li{margin:4px 0}
+@media(max-width:760px){pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px}th,td{word-break:break-word}table{font-size:13.5px}}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin:16px 0;overflow-x:auto}
+.fig figcaption{font-size:13.5px;color:var(--muted);margin-top:8px;text-align:center}
+svg text{font-family:inherit}
+.check{list-style:none;padding-left:0}.check li{padding:7px 0 7px 30px;position:relative;border-bottom:1px dashed var(--line)}.check li:before{content:"☐";position:absolute;left:2px;color:var(--accent);font-size:17px}
+.small{font-size:13.5px;color:var(--muted)}
+.kbd{background:var(--surface2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:.9em}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 18px;margin:12px 0}summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:36px}
+.num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;align-items:center;justify-content:center;font-size:14px;font-weight:700;margin-right:8px;flex:none}
+
+.flowline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0;font-size:13.5px}
+.flowbox{word-break:break-word;background:var(--surface);border:1px solid var(--accent);border-radius:8px;padding:6px 10px}
+.flowarr{color:var(--accent);font-weight:700}
+.ph{color:var(--muted)}
+.req{display:inline-block;background:var(--accent2);color:#fff;border-radius:5px;padding:1px 8px;font-size:12.5px;font-weight:700;vertical-align:middle;margin-left:6px}
+.vflow{display:flex;flex-direction:column;align-items:center;gap:0;max-width:560px;margin:12px auto}
+.vflow .flowbox{width:100%;text-align:center;padding:10px 12px}
+.vflow .varr{color:var(--accent);font-weight:700;line-height:1.2;padding:2px 0}
+@media(max-width:760px){.flowline{flex-direction:column;align-items:stretch}.flowline .flowbox{text-align:center}.flowline .flowarr{transform:rotate(90deg);text-align:center}body{font-size:16px}.small,figcaption,.tag,.chip,table,th,td{font-size:14px !important}pre{font-size:14px !important}.req{font-size:14px}}
+
+/* ===== 手机/桌面统一版式（手机优先） ===== */
+/* 原则：手机和桌面同一套字号、同一套组件，只改排列方式，不再各放大一套 */
+img,svg{max-width:100%}
+.fig svg{height:auto}
+@media(max-width:760px){
+  /* 撤销旧版手机单独放大字号：与桌面完全一致 */
+  body{font-size:16px}
+  .small,figcaption{font-size:13.5px !important}
+  .tag{font-size:12.5px !important}
+  .chip{font-size:13px !important}
+  .req{font-size:12.5px !important}
+  pre{font-size:13px !important}
+  /* 版心与标题 */
+  .wrap{padding:0 14px 64px}
+  .hero{padding:24px 0 4px}
+  .hero h1{font-size:27px;line-height:1.3}
+  .hero p.lead{font-size:16px}
+  h2{font-size:21px}
+  h3{font-size:17.5px}
+  section{margin-top:34px}
+  .card{padding:15px 16px;border-radius:12px}
+  /* 表格重排：逐行堆成卡片，不再挤窄列、不横向滚动 */
+  table,tbody,tr,td{display:block;width:100%}
+  table{border:none;background:transparent;margin:10px 0}
+  tr{border:1px solid var(--line);border-radius:10px;background:var(--surface);margin:0 0 10px;overflow:hidden}
+  tr:has(th){display:none}
+  td{border:none;border-bottom:1px dashed var(--line);padding:8px 12px;font-size:14.5px !important}
+  td:last-child{border-bottom:none}
+  /* 流程条：纵向堆叠 */
+  .fig{padding:12px;overflow-x:visible}
+  /* 点按区域够大 */
+  .check li{padding-top:9px;padding-bottom:9px}
+  summary{min-height:44px}
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<h1>个人 VPN 完整方案：从买服务器到手机能用，一条线走到底</h1>
+<p class="lead">这不是零散教程的拼凑，而是一整套思路：先想清楚「流量怎么走」，再按顺序买、搭、配、防、验、用。什么都不懂也没关系——每一步都写清了<strong>做什么、用什么工具、在哪里做</strong>，术语第一次出现都会解释。照着从第 0 步走到第 10 步，完成后即可投入日常使用。</p>
+<div class="card" style="margin-top:14px"><strong>本页标记约定（先看这一条，后面不混）：</strong><span class="ph">灰色文字 = 示例占位值</span>，只是样子，不能照抄；带 <span class="req">必填</span> 标签的，是必须填入真实值的地方。两者颜色和标签不同，看到灰色就知道是示例，看到「必填」就知道要替换。</div>
+<div class="meta"><span class="chip">主线方案：VPS + 住宅 ISP 链式</span><span class="chip">面板：3x-ui + Xray</span><span class="chip">客户端：小火箭 / Clash</span><span class="chip">文中配置均为通用示例，使用时替换为实际值</span></div>
+</header>
+
+
+<div class="tocbox">
+<p class="toctitle">目录</p>
+<p class="toclinks"><a href="#logic">总思路</a> · <a href="#flow">流程图</a> · <a href="#tools">工具清单</a> · <a href="#s1">1 买 VPS</a> · <a href="#s2">2 买 ISP</a> · <a href="#s3">3 搭 VPS</a> · <a href="#s4">4 入站出站</a> · <a href="#s5">5 协议</a> · <a href="#s6">6 链式出口</a> · <a href="#s7">7 导出订阅</a> · <a href="#leak">8 防泄漏</a> · <a href="#s9">9 客户端使用</a> · <a href="#s10">10 安全维护</a> · <a href="#faq">排错</a></p>
+</div>
+
+<!-- ============ 总思路 ============ -->
+<section id="logic">
+<h2>第 0 步 · 先看懂总思路（5 分钟，后面全靠它）</h2>
+<p class="sub">先建立整体图景，后面每一步都能对照看出它在整体中的位置。</p>
+<div class="card">
+<h3 style="margin-top:0">一句话原理</h3>
+<p>设备不能直接访问某些网站时，先把流量<strong>加密打包</strong>送到一台国外的服务器（VPS），再由它代为访问目标网站，网站看到的是服务器的 IP，不是设备本地的真实 IP。这台「代为跑腿」的服务器 + 上面的转发软件 + 设备上的客户端软件，合起来就是大家口头说的「个人 VPN / 代理」。</p>
+<h3>三个核心名词（后面反复出现）</h3>
+<ul>
+<li><strong>VPS</strong>（Virtual Private Server，虚拟专用服务器）：在国外机房租用的一台远程电脑，24 小时开机，有独立公网 IP。下文以「VPS IP」指代它的公网 IP。</li>
+<li><strong>ISP 出口</strong>（这里指住宅 ISP 代理 IP）：向代理商买的一个「看起来像普通家庭宽带」的 IP。机房 IP 容易被 AI、Meta 等平台风控（识别为机房、批量注册高风险），住宅 IP 更像真人用户。下文以「ISP 出口 IP」指代这个买来的住宅 IP。</li>
+<li><strong>链式代理</strong>（chain）：流量不从 VPS 直接出去，而是「先到 VPS，再转给 ISP 出口，最后才到网站」。VPS 负责连接稳定、线路快；ISP 负责最终露面的 IP 干净。两者分工，这就是「VPS + ISP」方案的核心。</li>
+</ul>
+<h3>为什么要分流？（整套方案的灵魂）</h3>
+<p>不是所有流量都值得走 ISP：ISP 按 IP 计费、流量金贵。所以按风险分三路——这是整套方案的红线，配置里必须落死：</p>
+<table>
+<tr><th>流量类型</th><th>走哪条路</th><th>原因</th></tr>
+<tr><td><strong>AI / Meta / 金融</strong>（ChatGPT、Claude、Facebook、Instagram、Gmail、银行支付等）</td><td>只走 <strong>ISP 出口</strong></td><td>风控最严，绝不能露机房 IP；出口 IP 一变就可能触发风控，所以多条 ISP 线要共用同一个出口 IP，切换线路不换 IP</td></tr>
+<tr><td><strong>视频 / 一般国外流量</strong></td><td>走 <strong>VPS 直出</strong></td><td>流量大、风险低，别浪费 ISP</td></tr>
+<tr><td><strong>国内流量</strong></td><td><strong>直连</strong>，不绕国外</td><td>快、不浪费流量</td></tr>
+</table>
+<p class="small">记住这张表。第 4、6、7 步的所有配置，都是为了让这张表自动执行。</p>
+<p class="small">安全习惯：完整 IP、密码、密钥、订阅 token 都不要写进任何公开页面或群聊，只存密码管理器（下文称「保险库」）和商家客户区/面板里。核对出口时，看查询站显示的 IP 是不是所购买的那个即可。</p>
+</div>
+
+<figure class="fig">
+<svg viewBox="0 0 980 300" width="100%" role="img" aria-label="访问链路图">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f6b4f"/></marker></defs>
+<rect x="10" y="90" width="130" height="110" rx="12" fill="#f0ede6" stroke="#0f6b4f" stroke-width="1.5"/><text x="75" y="130" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">使用者设备</text><text x="75" y="155" text-anchor="middle" font-size="12" fill="currentColor">iPhone 小火箭</text><text x="75" y="173" text-anchor="middle" font-size="12" fill="currentColor">Windows Clash</text>
+<rect x="200" y="90" width="170" height="110" rx="12" fill="#f0ede6" stroke="#0f6b4f" stroke-width="1.5"/><text x="285" y="122" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">VPS 入站</text><text x="285" y="146" text-anchor="middle" font-size="12" fill="currentColor">Hysteria2 UDP 443</text><text x="285" y="164" text-anchor="middle" font-size="12" fill="currentColor">VLESS Reality TCP 443</text><text x="285" y="182" text-anchor="middle" font-size="12" fill="currentColor">3x-ui + Xray 路由分流</text>
+<rect x="430" y="30" width="180" height="90" rx="12" fill="#fdf3e3" stroke="#b45309" stroke-width="1.5"/><text x="520" y="60" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">ISP 链式出口</text><text x="520" y="84" text-anchor="middle" font-size="12" fill="currentColor">住宅 IP</text><text x="520" y="102" text-anchor="middle" font-size="12" fill="currentColor">ISP 出口 IP</text>
+<rect x="430" y="180" width="180" height="70" rx="12" fill="#f0ede6" stroke="#888" stroke-width="1.2"/><text x="520" y="208" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">VPS 直出</text><text x="520" y="230" text-anchor="middle" font-size="12" fill="currentColor">机房 IP（VPS IP）</text>
+<rect x="680" y="60" width="130" height="70" rx="12" fill="#f0ede6" stroke="#0f6b4f" stroke-width="1.5"/><text x="745" y="88" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">AI / Meta / 金融</text><text x="745" y="108" text-anchor="middle" font-size="12" fill="currentColor">只认住宅 IP</text>
+<rect x="680" y="180" width="130" height="70" rx="12" fill="#f0ede6" stroke="#888" stroke-width="1.2"/><text x="745" y="208" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">视频 / 一般网站</text><text x="745" y="230" text-anchor="middle" font-size="12" fill="currentColor">大流量走直出</text>
+<rect x="850" y="110" width="120" height="60" rx="12" fill="#f0ede6" stroke="#888" stroke-width="1.2"/><text x="910" y="136" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">国内网站</text><text x="910" y="156" text-anchor="middle" font-size="12" fill="currentColor">直连不绕路</text>
+<line x1="140" y1="145" x2="196" y2="145" stroke="#0f6b4f" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="370" y1="120" x2="426" y2="80" stroke="#b45309" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="370" y1="175" x2="426" y2="208" stroke="#888" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="610" y1="75" x2="676" y2="90" stroke="#b45309" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="610" y1="215" x2="676" y2="215" stroke="#888" stroke-width="2" marker-end="url(#ar)"/>
+<line x1="140" y1="185" x2="846" y2="150" stroke="#888" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+<text x="490" y="290" text-anchor="middle" font-size="12.5" fill="currentColor">加密隧道（Hysteria2 / VLESS）→ VPS 按规则分流 → 高风险走 ISP，一般流量直出，国内直连</text>
+</svg>
+<figcaption>图 1 · 访问链路：每一个请求实际是怎么走的。虚线是国内流量，不进隧道。</figcaption>
+</figure>
+
+<div class="card">
+<h3 style="margin-top:0">三种搭法，先选一种（后面步骤按选择分支）</h3>
+<table>
+<tr><th>方案</th><th>组成</th><th>适合谁</th><th>短板</th></tr>
+<tr><td><strong>A. VPS 单机</strong>（最简单）</td><td>只有一台 VPS，流量全从 VPS 直出</td><td>只看视频、查资料，不碰 AI/Meta 账号</td><td>机房 IP，AI 平台风控风险高</td></tr>
+<tr><td><strong>B. VPS + ISP 链式</strong>（推荐，本页主线）</td><td>VPS 做中转 + 1 个住宅 ISP 做出口，分流</td><td>既要速度，又要 AI/Meta 长期稳定使用</td><td>多一份 ISP 月费；配置多一步链式（第 6 步）</td></tr>
+<tr><td><strong>C. 多 VPS / 多 ISP</strong></td><td>2 台以上 VPS 或 2 个不同 IP 的 ISP 互为备份</td><td>B 用熟了、怕单点被封的人</td><td>成本和维护翻倍；注意：备份线必须<strong>不同 IP</strong>才有意义，同 IP 的「备份」被封时一起死（见第 10 步）</td></tr>
+</table>
+<p>本页以 <strong>B 为主线</strong>完整写；选 A 的人跳过第 2、6 步即可；选 C 的人在 B 的基础上按第 10 步「备份线维护」复制一份不同 IP 的线路。</p>
+</div>
+</section>
+
+<!-- ============ 流程图 ============ -->
+<section id="flow">
+<h2>全程流程图：照着这张图往下走</h2>
+<figure class="fig"><div class="vflow"><div class="flowbox"><strong>1 买 VPS</strong> · 第 1 步</div><div class="varr">↓</div><div class="flowbox"><strong>2 买 ISP</strong> · 第 2 步 · 方案 A 跳过</div><div class="varr">↓</div><div class="flowbox"><strong>3 装面板</strong> · 第 3 步</div><div class="varr">↓</div><div class="flowbox"><strong>4 建入站</strong> · 第 4 步</div><div class="varr">↓</div><div class="flowbox"><strong>5 配协议</strong> · 第 5 步</div><div class="varr">↓</div><div class="flowbox"><strong>6 链 ISP</strong> · 第 6 步 · 方案 A 跳过</div><div class="varr">↓</div><div class="flowbox"><strong>7 面板导出订阅</strong> · 第 7 步</div><div class="varr">↓</div><div class="flowbox"><strong>8 防泄漏</strong> · 第 8 步</div><div class="varr">↓</div><div class="flowbox"><strong>9 装客户端</strong> · 第 9 步</div><div class="varr">↓</div><div class="flowbox"><strong>10 安全维护</strong> · 第 10 步 · 收尾验收</div></div><figcaption>图 2 · 配置流程：从购买到能用的 10 步，顺序不能乱（先有入站才能出订阅，先配防泄漏再日常用）。每一步做完先按步内的核对项确认无误，再走下一步。卡住先看最后的排错表。选方案 A（单 VPS）：跳过 2 和 6，其余不变。</figcaption></figure>
+</section>
+
+<!-- ============ 工具清单 ============ -->
+<section id="tools">
+<h2>工具清单：每一步用什么，先备齐</h2>
+<table>
+<tr><th>工具</th><th>干什么用</th><th>在哪一步用</th><th>在哪儿装/打开</th></tr>
+<tr><td><strong>FinalShell</strong></td><td>在 Windows 电脑上远程连 VPS、敲命令、传文件（SSH 客户端）</td><td>第 3 步起，所有服务器操作</td><td>装在本地 Windows（同类工具 PuTTY、Termius 也可）</td></tr>
+<tr><td><strong>3x-ui 面板</strong></td><td>装在 VPS 上的网页管理台：建入站、配出站、看流量、出订阅，都在它里面点</td><td>第 3–7 步核心</td><td>装在 VPS 上，浏览器打开；官方仓库：<a href="https://github.com/MHSanaei/3x-ui" target="_blank" rel="noopener">github.com/MHSanaei/3x-ui</a>，官方文档：<a href="https://docs.sanaei.dev" target="_blank" rel="noopener">docs.sanaei.dev</a>；面板端口和访问路径在安装后自行设定</td></tr>
+<tr><td><strong>Xray</strong></td><td>面板背后的实际转发引擎（面板是遥控器，Xray 是发动机），不用单独操作</td><td>全程（自动）</td><td>随 3x-ui 一起装在 VPS；官方仓库：<a href="https://github.com/XTLS/Xray-core" target="_blank" rel="noopener">github.com/XTLS/Xray-core</a></td></tr>
+<tr><td><strong>3x-ui 客户端 / 订阅（面板自带）</strong></td><td>给每台设备建一个客户端，一次导出包含全部节点的订阅链接；改节点后客户端更新订阅即可，链接不变</td><td>第 7 步</td><td>不用另装：就在 3x-ui 面板的入站列表 / 客户端页里点</td></tr>
+<tr><td><strong>Shadowrocket（小火箭）</strong></td><td>iPhone 上的客户端：导入订阅、选线路、开隧道</td><td>第 9 步</td><td>iPhone App Store（需非中国大陆区账号，付费买断约 $2.99）；认准开发者 <strong>Shadow Launch Technology Limited</strong>，别下同名仿冒版</td></tr>
+<tr><td><strong>Clash Verge / Mihomo</strong></td><td>Windows 上的客户端：导入订阅、分组分流、TUN 模式（断线阻断需实测，官方不保证，见第 8 步）</td><td>第 9 步</td><td>装在本地 Windows；只从官方发布页下载：<a href="https://github.com/clash-verge-rev/clash-verge-rev/releases" target="_blank" rel="noopener">Clash Verge Rev · GitHub Releases</a>；Mihomo 参数查<a href="https://wiki.metacubex.one/en/config/inbound/tun/" target="_blank" rel="noopener">官方文档</a></td></tr>
+<tr><td><strong>测速/验漏网站</strong></td><td><a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks.com/webrtc</a>（验 WebRTC/DNS 泄漏）、ip 查询类网站（验出口 IP）</td><td>第 8、10 步</td><td>浏览器打开即可</td></tr>
+</table>
+<p class="small">为什么选 3x-ui 而不是手敲配置文件或用其他面板？因为它把 Xray 的入站/出站/路由/订阅做成了网页表单，新手不用写 JSON；代价是少数高级项（如 Hysteria2 伪装 masquerade）面板可能没有开关，要改 JSON，第 5 步会标明。测 VLESS Reality 时注意：sing-box 某些版本与新版 Xray 不兼容，别用 sing-box 客户端测 Reality 节点（常见的踩坑点）。</p>
+</section>
+
+<!-- ============ 1 买VPS ============ -->
+<section id="s1"><h2>第 1 步 · 买 VPS</h2>
+<p class="sub">做什么：租一台国外远程电脑。用什么：商家官网 + 常用支付方式。在哪做：浏览器。</p>
+<figure class="fig"><div class="flowline"><span class="flowbox">选地区/线路/流量/带宽</span><span class="flowarr">→</span><span class="flowbox">官网注册（邮箱）</span><span class="flowarr">→</span><span class="flowbox">下单选 Debian</span><span class="flowarr">→</span><span class="flowbox">付款</span><span class="flowarr">→</span><span class="flowbox">保存 IP+密码到保险库</span></div><figcaption>图 · 第 1 步流程：买 VPS（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card step"><p><span class="num">1</span><strong>先定四条硬指标，再看价格</strong></p>
+<table>
+<tr><th>指标</th><th>建议标准</th><th>为什么</th></tr>
+<tr><td>地区</td><td><strong>优先美国，其次日本</strong></td><td>离主流 AI 服务近、IP 库全、教程和商家选择多</td></tr>
+<tr><td>线路</td><td>商家宣称三网优化（电信 CN2 GIA + 联通 AS9929 + 移动 CMIN2）只能当参考，不能直接当结论</td><td>不要替自己下「已三网优化」的结论：买前/买后用本地的电信、联通、移动网络分别实测延迟和丢包（各测晚高峰一次），以实测为准；商家页面没写明线路的，按未证实处理</td></tr>
+<tr><td>流量</td><td><strong>≥500GB/月</strong>，且页面必须写明</td><td>一台 VPS 挂很多节点出口，流量就是命</td></tr>
+<tr><td>带宽</td><td>优先 200Mbps 以上，最好 300–500Mbps；30–50Mbps 的便宜档多节点并发会卡</td><td>多人/多设备同时用时的天花板</td></tr>
+</table>
+<p><strong>去哪儿买（官方入口示例）：</strong>三网优化先看 <a href="https://bandwagonhost.com/cn2gia-vps.php" target="_blank" rel="noopener">BandwagonHost · CN2 GIA 官方页</a>——它家洛杉矶机房官方写明三网直达（电信 CN2 GIA、移动 CMIN2、联通 Premium），正好拿来对着上面四条指标逐条核，核不上就不符合上面的标准。哪家都一样：只认官网下单页的价格、库存和续费价，别信转售链接和二手博客的报价。</p></div>
+<div class="card step"><p><span class="num">2</span><strong>注册账号</strong></p><div class="tags"><span class="tag">用什么：常用邮箱（能收验证邮件即可）</span><span class="tag">密码：生成后存进保险库</span></div>
+<p>注册时不要挂代理，用真实网络直连注册：注册 IP 所在国家与账单信息对不上，容易触发商家的风控审核。注册过程中若被要求手机验证或绑卡，按页面提示完成即可。</p></div>
+<div class="card step"><p><span class="num">3</span><strong>下单时选配置</strong></p>
+<ul><li>系统选 <strong>Debian 最新稳定版</strong>（或 Ubuntu LTS）——后面 3x-ui 教程都以它为准。</li><li>机房选离目标最近的美国节点（如洛杉矶）。</li><li>付款前确认：能不能点到付款页、库存、续费价。只看广告价不算数。</li></ul></div>
+<div class="okbox"><strong>示例配置（只是示例，不是任何人的真实机器）</strong><br>示例：一台圣何塞机房的机器 · 2 核 / 4GB 内存 / 600Mbps 带宽 / 2TB 流量 / Debian 系统。这个量级足够一个人多设备使用；人数多、视频多，就往上加流量和带宽。</div>
+<div class="warn"><strong>确认做对了：</strong>付款后商家会提供 IP、root 密码（或由购买者自设）、SSH 端口。把这三样存进保险库——不要写进聊天、不要发到任何公开页面。下一步拿着它们去连服务器。</div>
+
+</section>
+
+<!-- ============ 2 买ISP ============ -->
+<section id="s2"><h2>第 2 步 · 买 ISP 住宅出口（方案 A 跳过）</h2>
+<p class="sub">做什么：买一个「像真人家庭宽带」的出口 IP。用什么：代理商官网。在哪做：浏览器。买到的不是软件，是一组连接信息（IP、端口、账号、密码或 SOCKS5 地址）。</p>
+<figure class="fig"><div class="flowline"><span class="flowbox">分清静态/动态/移动</span><span class="flowarr">→</span><span class="flowbox">按 ASN/欺诈分核</span><span class="flowarr">→</span><span class="flowbox">官网下单</span><span class="flowarr">→</span><span class="flowbox">拿到 IP/端口/账密</span><span class="flowarr">→</span><span class="flowbox">存保险库+设到期提醒</span></div><figcaption>图 · 第 2 步流程：买 ISP（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card step"><p><span class="num">1</span><strong>先分清三种货，别买错</strong></p>
+<table>
+<tr><th>类型</th><th>是什么</th><th>适合</th></tr>
+<tr><td>静态住宅 ISP（推荐）</td><td>运营商分配、固定不变的住宅段 IP，独享</td><td>AI/Meta 长期养号——IP 固定最重要</td></tr>
+<tr><td>动态住宅</td><td>IP 会轮换的住宅池，按流量计费</td><td>采集等一次性任务；<strong>不适合</strong>养号（IP 一变就触发风控）</td></tr>
+<tr><td>移动代理</td><td>走手机运营商网络的 IP</td><td>最值钱的号的专用线，贵</td></tr>
+</table><p><strong>要买的具体形态，写死这五项（下单时逐项对）：</strong>① 形态是<strong>静态住宅 IP</strong>（固定不变、不是动态轮换池）；② 商家<strong>写明 ASN</strong>（结账页或产品页能选/能看到 ASN，对不上不买）；③ <strong>独享</strong>（1 个 IP 只供单个使用者独占，不是多人共享）；④ 协议支持 <strong>SOCKS5</strong>（交付信息里有 SOCKS5 的地址、端口<span class="req">必填</span>、账号<span class="req">必填</span>、密码<span class="req">必填</span>）；⑤ 写明<strong>带宽与并发</strong>（限速多少、允许多少连接/设备同时用，没写就问客服并留记录）。只写「买 ISP 住宅出口」不够——这五项缺一项，都可能买错货。</p></div>
+<div class="card step"><p><span class="num">2</span><strong>挑选时逐项核（质量优先，不图便宜）</strong></p>
+<ul>
+<li><strong>运营商/ASN：</strong>付费买质量时优先 AT&amp;T <strong>AS7018</strong> 这类大运营商；下单前能在结账页明确选 ASN 的商家更可信。</li>
+<li><strong>看 IP 段：</strong>要「好邻居」——避开滥用扎堆、欺诈分高的脏段；能查欺诈分的先查，Virgin 级（从没卖过、0 欺诈分）最好。</li>
+<li><strong>试用≠付费货：</strong>多家商家试用 IP 与付费 IP 不是同一批，试用必须同时验 ASN 和 IP 级别分类，不能只看试用就下单。</li>
+<li><strong>换 IP 政策先看清：</strong>各家差别很大，例如有商家是购买后 24 小时内、流量低于一定额度可换 1 次，超期不换——下单前把帮助页看完。</li>
+<li><strong>避坑：</strong>只在官网下单；已停业、被查封或明确不服务所在地区的商家直接排除；商家自称的「保证通过某平台风控」一律不算数——没有任何商家能保证平台一定放行，只能实测。</li>
+</ul>
+<p><strong>去哪儿买：</strong>这类商家换名、停业、货不对板都很常见，具体名单很容易过期，这里只给找法：用搜索引擎按「static residential ISP proxy / 静态住宅 ISP 代理」找候选，只认商家<strong>官网的产品页和结账页</strong>，不点转售链接、联盟推广链接和二手博客里的下单入口。拿到候选后，照上面五项逐项核：产品页要写清静态独享、支持 SOCKS5、能按国家/城市（最好能按 ASN）定向、换 IP 与退款政策写在帮助页里——任何一项含糊或只在广告语里出现、结账页对不上的，直接划掉。核完再用下方的验货工具复查商家提供的示例或试用 IP，验不过不下单。</p></div>
+<div class="okbox"><strong>买完会拿到什么（示例形态）</strong><br>示例：一组静态住宅 ISP 连接信息——服务器地址、端口、用户名、密码，所在城市与运营商以商家面板显示为准。按 IP 计费的产品通常没有流量额度；按流量计费的要留意余额。这组信息就是第 6 步要填进面板的东西，先存进保险库。</div>
+<div class="warn"><strong>确认做对了：</strong>拿到 IP 后先验三件事——ASN 对不对、IP 类型是不是住宅、欺诈分高不高（验法见第 6 步第 1 项）。验完把连接信息存保险库，第 6 步要用它配链式出口。验货时打开 <a href="https://ipinfo.io/" target="_blank" rel="noopener">ipinfo.io</a> 输入 IP 即可查 ASN 与住宅/机房分类，欺诈分用其首页推荐的同类查询站对照。另外记下到期日并提前设好续费提醒，别让出口在不知情时过期。</div>
+
+</section>
+
+<!-- ============ 3 搭VPS ============ -->
+<section id="s3"><h2>第 3 步 · 从零搭 VPS：连接 → 系统 → 面板</h2>
+<p class="sub">做什么：把一台空白远程电脑，变成能进网页面板管理的状态。用什么：FinalShell + 浏览器。在哪做：FinalShell 连服务器敲命令，面板在浏览器里点。</p>
+<figure class="fig"><div class="flowline"><span class="flowbox">FinalShell 新建 SSH 连接</span><span class="flowarr">→</span><span class="flowbox">密钥登录</span><span class="flowarr">→</span><span class="flowbox">apt 更新+ufw 防火墙</span><span class="flowarr">→</span><span class="flowbox">装 3x-ui 面板</span><span class="flowarr">→</span><span class="flowbox">改面板口/路径/密码</span><span class="flowarr">→</span><span class="flowbox">备份 x-ui.db</span></div><figcaption>图 · 第 3 步流程：搭 VPS（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card step"><p><span class="num">1</span><strong>用 FinalShell 连上 VPS</strong></p><div class="tags"><span class="tag">做什么：第一次登录服务器</span><span class="tag">用什么：FinalShell（本地 Windows）</span><span class="tag">在哪做：FinalShell 新建连接</span></div>
+<ol>
+<li>FinalShell → 新建连接（SSH）：主机填 VPS 的 IP，用户名 <code>root</code>，密码填商家提供的。</li>
+<li><strong>端口别想当然填 22。</strong>以商家提供的端口为准；后面还会把 SSH 改到非标端口（为什么改、改什么范围见第 5 步「端口怎么选」，红线要求见第 10 步），改完连接时要用新端口。连不上先核对 IP 和端口这两样，最常见的连不上就是端口填错。</li>
+<li>连上后看到 <code>root@主机名:~#</code> 提示符，就是进去了。</li>
+<li>立刻改掉初始密码并改用密钥登录：在本地生成一对密钥（FinalShell 或系统自带 ssh-keygen 都可），把公钥放进服务器 <code>/root/.ssh/authorized_keys</code>。私钥只留在本地，别外传。若出现「连得上但密钥被拒」，先核对服务器上这份 authorized_keys 里是不是与本地私钥配对的那把公钥。</li>
+</ol></div>
+<div class="card step"><p><span class="num">2</span><strong>系统打底：更新 + 防火墙 + UDP 缓冲</strong></p><div class="tags"><span class="tag">在哪做：FinalShell 的终端里逐条敲</span></div>
+<div class="codecard"><div class="codehead"><span>代码 / 命令（点右侧按钮复制原文）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>apt update &amp;&amp; apt upgrade -y        # 系统更新到最新
+ufw default deny incoming          # 防火墙默认拒绝所有入站
+ufw allow &lt;SSH端口&gt;/tcp         # 只放行实际使用的端口（SSH 示例）
+ufw enable                         # 开启防火墙
+# 给 QUIC/Hysteria2 留足 UDP 缓冲（官方建议 16MB，来源见文末资料来源）
+printf 'net.core.rmem_max=16777216\nnet.core.wmem_max=16777216\n' &gt; /etc/sysctl.d/99-hysteria.conf
+sysctl --system</pre></div></div>
+<p>原则：<strong>INPUT 默认 DROP，只放行清单上的端口</strong>。每加一个服务（面板、入站、跳跃端口段），回来补一条放行，并同步放行商家云防火墙/安全组（如果有）——云防火墙在 VPS 之前过滤，只开 ufw 不开安全组照样不通。</p></div>
+<div class="card step"><p><span class="num">3</span><strong>装 3x-ui 面板</strong></p><div class="tags"><span class="tag">做什么：装网页管理台 + Xray</span><span class="tag">在哪做：终端运行官方一键安装命令（命令原文在官方仓库 <a href="https://github.com/MHSanaei/3x-ui" target="_blank" rel="noopener">github.com/MHSanaei/3x-ui</a> 的 README「Install &amp; Upgrade」一节里，照抄那一条，不要用二手博客里的旧链接）</span></div>
+<ol>
+<li>运行官方安装脚本，装完终端会显示面板地址、初始用户名密码——<strong>立刻改</strong>用户名、密码，并改掉默认面板端口和访问路径（路径就是网址后面那串随机字符，相当于第二把锁）。</li>
+<li>注意：面板端口和订阅服务端口是两个不同的端口，别搞混。两个端口都要在 ufw 里放行，实际数值以面板实际设置为准。</li>
+<li>浏览器打开面板地址，能看到登录页 = 装好了。</li>
+</ol></div>
+<div class="card step"><p><span class="num">4</span><strong>面板加固清单（装完立刻逐项做完，别拖）</strong></p><ul class="check"><li>改面板端口：不用安装默认端口，换成自选高位非默认端口，并在 ufw / 云安全组同步放行新端口、关掉旧默认端口</li><li>改随机访问路径：面板访问路径换成随机字符串（相当于第二把锁），不要用默认路径</li><li>开 HTTPS：给面板配证书并启用 HTTPS，不要用明文 HTTP 登录面板</li><li>改强密码：改掉初始用户名和密码，密码用密码管理器生成并存保险库</li><li>限制访问来源：能限就限——只放行常用 IP 访问面板端口（见第 5 步管理口一节的 ufw 写法）；限不了来源时，随机端口 + 随机路径 + 强密码三样必须齐全</li><li>不要公网裸奔默认端口：默认端口 + 默认路径 + 弱密码对公网开放，等于把管理台直接暴露给全网扫描，这是本步最忌讳的状态</li></ul><p class="small">以上六项全部做完再进下一步；其中任何一项没做，都先补完，不要带着默认端口继续配入站。</p></div>
+<div class="card step"><p><span class="num">5</span><strong>先备份，再动手</strong></p>
+<p>3x-ui 的全部配置存在数据库文件 <code>x-ui.db</code> 里。以后每次大改（加入站、改路由）之前，先在 FinalShell 里把这个文件复制一份带日期的副本。改坏了能整份还原。规矩就一条：先备份、再改、逐个测通，不能把线路改死、不能断网。</p></div>
+<div class="warn"><strong>确认做对了：</strong>① FinalShell 能用密钥连上；② 浏览器能打开面板并登录；③ <code>ufw status</code> 显示默认拒绝、只放行了清单上的端口。三条全过，进第 4 步。</div>
+
+</section>
+
+<!-- ============ 4 入站出站 ============ -->
+<section id="s4"><h2>第 4 步 · 入站、出站、路由：先讲清概念，再动手配</h2>
+<figure class="fig"><div class="flowline"><span class="flowbox">面板→入站列表→添加入站</span><span class="flowarr">→</span><span class="flowbox">填备注/协议/端口</span><span class="flowarr">→</span><span class="flowbox">添加客户端生成 UUID</span><span class="flowarr">→</span><span class="flowbox">开嗅探 sniffing</span><span class="flowarr">→</span><span class="flowbox">保存→ufw 放行→第 7 步加订阅测试</span></div><figcaption>图 · 第 4 步流程：建入站（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card">
+<h3 style="margin-top:0">三个词，一次讲清</h3>
+<ul>
+<li><strong>入站（inbound）= 大门。</strong>客户端从哪扇门、用什么协议、哪个端口进来。门上写着：协议（如 Hysteria2）、端口（如 UDP 443）、密码/密钥。一台 VPS 可以开好几扇门。</li>
+<li><strong>出站（outbound）= 后门。</strong>流量进来后从哪儿出去：<code>direct</code> = 从 VPS 本机直接出去（露机房 IP）；<code>isp-xxx</code> = 转给 ISP 出口出去（露住宅 IP）；<code>block</code> = 直接掐掉。</li>
+<li><strong>路由（routing）= 分诊台。</strong>一条条规则决定「哪种流量走哪个出站」：比如「从 443 这扇门进来的 → 走 ISP 出站」。第 0 步那张分流表，就是在这里变成规则的。</li>
+</ul>
+<p><strong>在哪配：</strong>入站在 3x-ui 面板的「入站列表」里建；出站在面板的 Xray 配置/出站管理里加；路由在面板的路由规则里写。三样都在面板里，不用手写代码。</p>
+</div>
+<div class="card step"><p><span class="num">1</span><strong>一套完整的入站长什么样（示例布局）</strong></p>
+<table>
+<tr><th>入站（示例名）</th><th>协议/端口</th><th>干什么</th><th>出口</th></tr>
+<tr><td>Hy2 主力线</td><td>Hysteria2 UDP 443</td><td>日常主力，速度最快</td><td>→ ISP 出口</td></tr>
+<tr><td>Hy2 备线</td><td>Hysteria2 UDP 47920</td><td>443 被干扰时的备用门</td><td>→ ISP 出口</td></tr>
+<tr><td>VLESS 链式线</td><td>VLESS+Reality TCP 443</td><td>UDP 被掐时的 TCP 备线</td><td>→ ISP 出口</td></tr>
+<tr><td>直出线</td><td>Hysteria2 高位端口（如 UDP 47921）</td><td>视频/一般流量，默认出站 direct</td><td>→ VPS 直出</td></tr>
+</table>
+<p class="small">为什么主力口都用 443、备线为什么要换口、还有哪些口能用——第 5 步「端口怎么选」一节一次讲清。</p>
+<p class="small">三条 ISP 线（Hy2 主线、Hy2 备线、VLESS 线）出口是<strong>同一个</strong> ISP IP——这是故意的：切线不换 IP，AI 平台看到的永远是同一个人。命名提醒：3x-ui 生成的订阅节点名由「入站备注 + 客户端名」拼成，改名后客户端里要对得上号，配置里引用节点名时必须原样写。</p></div>
+<div class="card step"><p><span class="num">2</span><strong>新建一个入站（通用动作，第 5 步填具体参数）</strong></p>
+<ol><li>面板 → 入站列表 → 添加入站：填备注名、选协议、填端口。</li><li>添加一个客户端（生成 UUID/密码——相当于这扇门的钥匙，存好）。</li><li>开传输安全与嗅探（sniffing）：开 HTTP/TLS/QUIC 嗅探、Route-Only 开、删掉 FakeDNS——这样能按域名分流又不改目标地址。</li><li>保存后回 ufw 放行这个端口，再到第 7 步把它加进订阅测试。</li></ol></div>
+
+</section>
+
+<!-- ============ 5 协议 ============ -->
+<section id="s5"><h2>第 5 步 · 协议怎么选、怎么配（Hysteria2 重点，含顶配配法）</h2>
+<figure class="fig"><div class="flowline"><span class="flowbox">Hy2 主力 + VLESS 保命</span><span class="flowarr">→</span><span class="flowbox">443 双门：TCP 给 Reality / UDP 给 Hy2</span><span class="flowarr">→</span><span class="flowbox">A 道关混淆开伪装</span><span class="flowarr">→</span><span class="flowbox">B 道开混淆+端口跳跃</span><span class="flowarr">→</span><span class="flowbox">保存后逐条测通</span></div><figcaption>图 · 第 5 步流程：配协议与端口（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card"><h3 style="margin-top:0">协议选择表：每个协议适合什么</h3>
+<table>
+<tr><th>协议</th><th>一句话</th><th>适合</th><th>短板</th></tr>
+<tr><td><strong>Hysteria2</strong></td><td>基于 QUIC/UDP，速度快、抗丢包</td><td>主力：看视频、日常高速使用</td><td>走 UDP，运营商掐 UDP 时整条线死——必须留 TCP 备线</td></tr>
+<tr><td><strong>VLESS + Reality</strong></td><td>借真实网站的 TLS 外衣，抗探测最强之一</td><td>备线/保命线：UDP 被掐、环境严时用</td><td>速度上限不如 Hy2；测它要用 Xray 自己的客户端，别用 sing-box（版本不兼容）</td></tr>
+<tr><td>Shadowsocks</td><td>老牌、简单、到处能用</td><td>公共节点/临时凑数</td><td>特征相对明显，不当主力抗封锁</td></tr>
+</table>
+<p>结论：<strong>Hy2 主力 + VLESS Reality 保命</strong>，就是本页推荐的组合。</p></div>
+
+<div class="card"><h3 style="margin-top:0">端口怎么选：443 是不是最好？还有哪些口能用？</h3>
+<p><strong>结论先行：443 是最好的默认端口，但方案里不是只开一个口。</strong>一台 VPS 上要开一组口，各司其职（见下表）。443 排第一不是因为它有什么加密魔法，而是两个现实原因：① 它是 HTTPS 的标准端口，全世界的网站都在用，代理流量混在里面最不显眼；② 绝大多数网络（公司、校园、酒店、机场 Wi-Fi）的防火墙只放行 80/443 出站，别的口经常直接封死——用 443，等于走所有人都让走的那扇门。</p>
+<p><strong>先分清：TCP 443 和 UDP 443 是两扇不同的门。</strong>同一个号码、不同协议，互不冲突，可以同时开：VLESS Reality 走 <strong>TCP 443</strong>（在旁人看来就是一次普通 HTTPS 访问，它借的是真网站的 TLS 握手）；Hysteria2 走 <strong>UDP 443</strong>（QUIC / HTTP/3 用的正是这个口，看起来像在看网页视频）。这不是民间偏好——Hysteria2 官方文档里服务端的默认监听就是 UDP 443，理由写的就是「443 是 HTTP/3 的端口」。本方案两条主力线都落在 443 上，靠的是协议不同，不是抢同一个口。</p>
+<table>
+<tr><th>端口</th><th>用在哪</th><th>为什么选它</th><th>注意</th></tr>
+<tr><td><strong>TCP 443</strong></td><td>VLESS Reality 保命线</td><td>HTTPS 标准口，防火墙几乎必放行；Reality 的伪装也只有在这个口才最像真网站</td><td>同一台机器若还要跑真网站占着 443，两边要错开（一边换口或换 IP）</td></tr>
+<tr><td><strong>UDP 443</strong></td><td>Hysteria2 主力（A 道）</td><td>QUIC / HTTP/3 的标准口；很多网络对 UDP 只放行这一个</td><td>有的运营商会专门限速 UDP 443 上的 QUIC，所以必须再备下面两道口</td></tr>
+<tr><td><strong>UDP 高位口</strong>（如 47920，或跳跃段的落点口）</td><td>Hy2 备线 / B 道</td><td>单口被限速、被封时换口即活；配上端口跳跃（一段口轮换）更难被盯死</td><td>高位口不「像网站」，在只放行 443 的网络里出不去——只能当备线，不能当唯一的门；跳跃还必须配服务器端转发（见下方第 3 项）</td></tr>
+<tr><td><strong>8443</strong>（TCP / UDP 均可）</td><td>备用口</td><td>最常见的「第二个 HTTPS 口」：443 被占用、或想多开一条线时用它。它也在 Cloudflare 可代理的 HTTPS 端口名单里</td><td>正常网站很少用 8443，伪装效果不如 443，只作备选</td></tr>
+<tr><td><strong>TCP 2053 / 2083 / 2087 / 2096</strong></td><td>套 Cloudflare CDN 中转时</td><td>Cloudflare 官方只代理这几个 HTTPS 口外加 443、8443；想让 TCP 线路走 CDN 中转，端口必须在这张名单里，别无选择</td><td>只对 TCP 有效；Cloudflare 不转发 UDP，Hy2 永远套不了橙云（见下方第 5 项）</td></tr>
+</table>
+<p><strong>不建议当主力的口：</strong></p>
+<ul>
+<li><strong>80（TCP）：</strong>明文 HTTP 口，只留给申请证书时的 ACME 验证和跳转，别在上面跑主力入站——特征明显，有些网络对 80 还有额外审查。</li>
+<li><strong>53（UDP）：</strong>DNS 的口。有人拿它跑 Hy2，图的是「哪个网络都放行 DNS」，但很多网络会劫持、限速 53，还容易和本机 DNS 服务冲突，不推荐。</li>
+<li><strong>只开一个随机高位口当主力：</strong>躲得开扫描，躲不开「只放行 443」的防火墙，换个网络就连不上。</li>
+<li><strong>22：</strong>那是 SSH 的默认口，全网扫描器天天敲，与代理入站无关；SSH 本身也应改到非标口（第 3 步）。</li>
+</ul>
+<p><strong>所以一套完整的开法是</strong>（对应第 4 步的入站布局）：TCP 443（Reality 保命线）+ UDP 443（Hy2 主力）+ 一个 UDP 高位备口 / 一段跳跃口（Hy2 B 道）+ 按需一个 8443 备口。判断一个口好不好只看三件事：<strong>目标网络放不放行、混在正常流量里显不显眼、被针对时有没有下一个口可换</strong>。443 三条全占，所以它是默认答案；但只靠一个口，任何针对单口的限速或封锁都能一击致命——这就是为什么要开一组口，而不是一个口。</p>
+<p class="small">先说清一个常见误解：<strong>换端口不增加加密、不提升安全性</strong>，安全靠协议本身（Reality 的伪装、Hy2 的 TLS）。选端口只解决三件事——能不能连上（放行）、像不像正常流量（伪装）、一个被封了有没有下一个（冗余）。</p>
+<h4>一张总表：一套完整方案到底要开哪些口</h4>
+<table>
+<tr><th>类别</th><th>端口（示例）</th><th>协议</th><th>公网放行</th><th>说明</th></tr>
+<tr><td>代理入站 · 主力</td><td><strong>443</strong></td><td>TCP + UDP</td><td>必须，两条规则分开开</td><td>TCP 给 Reality、UDP 给 Hy2，同一个 443、两扇门。最常见的配错就是只开了 TCP、漏了 UDP</td></tr>
+<tr><td>代理入站 · 备线</td><td>47920</td><td>UDP</td><td>必须</td><td>Hy2 B 道的实际监听口；443 的 UDP 被限速/封锁时切它</td></tr>
+<tr><td>端口跳跃段</td><td>20000–30000</td><td>UDP</td><td>必须，整段放行</td><td>本身不监听，靠服务器端转发（REDIRECT）把整段流量送到 47920；段的落点口（47920）必须在段之外</td></tr>
+<tr><td>代理入站 · 直出线</td><td>47921</td><td>UDP</td><td>必须</td><td>视频/一般流量用；口随便选高位即可，它不承担伪装任务</td></tr>
+<tr><td>证书验证</td><td>80</td><td>TCP</td><td>临时</td><td>只在用 HTTP 方式申请 Let's Encrypt 证书时开，签完可关；用 DNS 验证方式申请则完全不用开</td></tr>
+<tr><td>SSH 管理</td><td>自选高位口，如 37221</td><td>TCP</td><td>必须</td><td>选法见下节；绝不用默认 22</td></tr>
+<tr><td>面板管理</td><td>自选高位口</td><td>TCP</td><td>放行，但要加随机路径 + 强密码</td><td>能限制为仅常用 IP 可访问更好（见下节）</td></tr>
+<tr><td>订阅服务</td><td>面板里单独设的另一个高位口</td><td>TCP</td><td>必须</td><td>客户端要靠它拉订阅，所以必须公网可达；和面板口是两个口，别混用</td></tr>
+</table>
+<p class="small">不在这张表里的口，一律不开。数据库、缓存这类服务的口（如 3306、6379）永远不要对公网放行——本方案根本用不到它们对公网监听。</p>
+<h4>管理口怎么选（SSH / 面板 / 订阅）</h4>
+<p>入站口追求「像网站」，管理口正相反，追求「猜不到 + 有第二把锁」。四条规则：</p>
+<ul>
+<li><strong>一律自选高位随机口，不用任何默认值：</strong>SSH 不用 22、面板不用安装时的默认口。扫描器 24 小时敲的就是这些默认口，换掉等于直接躲开绝大部分自动扫描。</li>
+<li><strong>三个管理口互不重号，也避开跳跃段：</strong>最典型的事故是 SSH 口正好落在 20000–30000 跳跃段里——Hy2 一开跳跃，SSH 流量被转发规则截走，当场把自己锁在门外。选口前先对一遍上面的总表。</li>
+<li><strong>第二把锁比口本身重要：</strong>SSH 用密钥登录并关掉密码登录；面板改随机访问路径（网址后那串随机字符）+ 强密码；订阅链接靠 token 保密，口本身不承担保密。</li>
+<li><strong>能限来源就限：</strong>面板口可以只放行常用 IP（<code>ufw allow from &lt;常用IP&gt; to any port &lt;面板口&gt;</code>），别人连页面都打不开。家里 IP 经常变、限不了的，就退回上一条：随机口 + 随机路径 + 强密码，三样齐全。</li>
+</ul>
+<h4>443 用不了时，按这个顺序换（别乱试）</h4>
+<ol>
+<li><strong>先分清坏的是哪扇门：</strong>TCP 443 和 UDP 443 互不影响——Hy2（UDP）死了 Reality（TCP）通常还活着，反过来也一样。先切到还活着的那条线，再慢慢修。</li>
+<li><strong>TCP 线换口顺序：</strong>443 → 8443 → 套 Cloudflare CDN 时只能从官方名单里选（2053 / 2083 / 2087 / 2096），名单外的口橙云不转发，换了也白换。</li>
+<li><strong>UDP 线换口顺序：</strong>443 → 已备好的高位口（B 道）→ 开端口跳跃扩大到一整段 → 还不行就是整个 UDP 被掐，切 TCP 的 Reality 线等恢复，换多少 UDP 口都没用。</li>
+<li><strong>端口解决不了 IP 被封：</strong>同一个 IP 上所有口都连不上，是 IP 的问题不是口的问题，只能换 IP 或套 CDN 中转，别在端口上无限试。</li>
+<li><strong>每次换口同步改三处：</strong>面板入站、服务器防火墙（ufw）、云厂商安全组——再加客户端订阅。漏任何一处，表现都是「连不上」，排查时按这四处逐个对。</li>
+</ol>
+<h4>防火墙放行清单（配完照着核对一遍）</h4>
+<div class="codecard"><div class="codehead"><span>代码 / 命令（点右侧按钮复制原文）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre># 示例数值，换成总表里实际用的口；云厂商安全组里同步放行同样一份
+ufw allow &lt;SSH口&gt;/tcp          # SSH 管理
+ufw allow 443/tcp              # VLESS Reality
+ufw allow 443/udp              # Hysteria2 主力 —— 与上一行是两条规则，缺一不可
+ufw allow 47920/udp            # Hy2 备线（B 道监听口）
+ufw allow 20000:30000/udp      # 端口跳跃段（整段转发到 47920）
+ufw allow 47921/udp            # 直出线
+ufw allow &lt;面板口&gt;/tcp         # 3x-ui 面板
+ufw allow &lt;订阅口&gt;/tcp         # 订阅服务
+ufw status                     # 核对：列表和总表逐行对得上，多一条少一条都要查清</pre></div></div>
+</div>
+
+<div class="card step"><p><span class="num">1</span><strong>Hysteria2 顶配：拆成两条道，别几扇门一个样</strong></p>
+<p class="small">以下配法对照 Hysteria2 与 Xray 官方文档整理（适用版本：Hy2 2.12–2.14、Xray v26.11、3x-ui 3.7–3.8）。常见的初始配法是「几个端口全开 salamander 混淆、无伪装」——问题在于：<strong>性能没问题，抗封锁结构不对</strong>，要改三件大事，如下。</p>
+<table>
+<tr><th></th><th>A 道：像真网站</th><th>B 道：躲封锁</th></tr>
+<tr><td>端口</td><td>UDP <strong>443</strong></td><td>UDP 高端口，如 <strong>47920</strong>（必须在跳跃段之外，与第 4 步备线口一致）</td></tr>
+<tr><td>混淆 salamander</td><td><strong>关</strong></td><td><strong>开</strong>（独立长随机密码，与登录密码分开）</td></tr>
+<tr><td>伪装 masquerade</td><td><strong>开</strong>（见下一项）</td><td>关（开了也没用，见下）</td></tr>
+<tr><td>端口跳跃</td><td>不开</td><td><strong>开</strong>：20000–30000，间隔默认 30 秒，可调到 5–10 秒加快切换</td></tr>
+</table>
+<p><strong>为什么 salamander 和伪装不能叠？</strong>官方文档原话的意思：开了混淆，数据包被打乱成随机字节，服务器就「不再是一个合法的 HTTP/3 网站」——伪装（靠像真网站骗过探测）当场失效，只剩沉默。所以 A 道靠「像」，B 道靠「藏」，分开用。几扇门全开混淆，等于几扇门都没有伪装。</p></div>
+
+<div class="card step"><p><span class="num">2</span><strong>伪装（masquerade）怎么配（只配在 A 道）</strong></p>
+<p>不配伪装时，没密码的人来敲门，Hy2 只会回一句 <code>404 Not Found</code>——探测者一试就知道这不是真网站。配上伪装后，它会像真网站一样回页面。</p>
+<table>
+<tr><th>方式</th><th>怎么配（Xray JSON 字段）</th><th>取舍</th></tr>
+<tr><td><strong>file 本地文件（推荐）</strong></td><td><code>masquerade: {type:"file", dir:"/var/www/masq"}</code>，目录里放一个像样的多页静态站（别只放一句 hello world）</td><td>稳定、不依赖别人网站、内容自己说了算</td></tr>
+<tr><td>proxy 反代真站</td><td><code>{type:"proxy", url:"https://news.ycombinator.com/", rewriteHost:true}</code></td><td>最像真的；但依赖对方可达，且别反代不属于自己的热门站（有服务商因此封号）</td></tr>
+<tr><td>string 固定字符串</td><td>—</td><td>最省事也最假，不用</td></tr>
+</table>
+<p>验证：浏览器开 <code>chrome --origin-to-force-quic-on=示例域名:443</code> 再访问 <code>https://示例域名</code>，看到伪装站而不是 404 就对了。<strong>注意：</strong>3x-ui 面板里是否有 Hy2 伪装开关随版本而定，部分版本的指南里没见到面板开关——面板里若没有，就得手动改入站 JSON，或把 A 道用独立 Hy2 程序跑。别默认开关存在，先在自己的面板里确认。</p></div>
+
+<div class="card step"><p><span class="num">3</span><strong>端口跳跃（port hopping）怎么配——最容易配错的一项</strong></p>
+<p>原理：客户端不停换着敲 20000–30000 里的不同门，专门对付「盯住单个 UDP 端口限速/封锁」。关键事实：<strong>Xray 的入站只能监听一个端口</strong>，3x-ui 里的「UDP Hop」开关只是把跳跃段写进分享链接（<code>mport=</code>），<strong>服务器端不会自动转发</strong>——必须自己在 VPS 上加一条转发规则，漏了这步，开跳跃必连不上。</p>
+<div class="codecard"><div class="codehead"><span>代码 / 命令（点右侧按钮复制原文）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre># 在 VPS 上执行（eth0 换成实际网卡名；ufw 用户把规则写进 /etc/ufw/before.rules 的 *nat 段，
+# 不要装 iptables-persistent，它和 ufw 在 Debian/Ubuntu 上冲突、会把 ufw 卸掉）
+iptables -t nat -I PREROUTING 1 -i eth0 -p udp --dport 20000:30000 -j REDIRECT --to-ports 47920
+ufw allow 443/udp
+ufw allow 47920/udp
+ufw allow 20000:30000/udp
+# 云厂商安全组里同样放行 20000:30000/udp</pre></div></div>
+<p>客户端对应写法——Clash/Mihomo：</p>
+<div class="codecard"><div class="codehead"><span>代码 / 命令（点右侧按钮复制原文）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>proxies:
+  - name: "hy2-hop"
+    type: hysteria2
+    server: 示例域名
+    port: 47920
+    ports: 20000-30000        # 开跳跃；只能写一段，不能逗号多段
+    hop-interval: 30          # 秒，默认 30，最小 5；可用 5-10 求更快切换
+    obfs: salamander
+    obfs-password: &lt;混淆密码&gt;
+    sni: 示例域名
+    alpn: [h3]</pre></div></div>
+<p>小火箭：导入的链接里必须带 <code>mport=20000-30000</code>，再打开节点编辑页确认「端口跳跃」一栏有值。排错顺序（重要）：先在客户端关掉跳跃、直连 47920，能通再开跳跃；开跳跃才坏，就是转发规则或防火墙段对不上，不是节点坏了。重启后验证转发还在：<code>iptables -t nat -L PREROUTING -n -v</code> 看计数涨不涨。跳跃治不了「整个 UDP 被掐」，那时切 VLESS 备线。</p></div>
+
+<div class="card step"><p><span class="num">4</span><strong>拥塞控制：BBR 还是 Brutal，别留模糊状态</strong></p>
+<p>一个常见误设是「brutal + 带宽填 0」——实际上这<strong>根本没在跑 Brutal</strong>。规则是：客户端填了带宽才用 Brutal（取客户端值与服务器上限的较小者）；两边都没填，就自动回落 BBR。模糊不如明选：</p>
+<table>
+<tr><th>选法</th><th>怎么设</th><th>适合</th></tr>
+<tr><td><strong>BBR（默认推荐）</strong></td><td>面板 QUIC 参数选 BBR、profile standard；服务器和客户端都<strong>不填</strong>带宽</td><td>求稳、单人使用；实测与 Brutal 差距不大但更稳</td></tr>
+<tr><td>Brutal（丢包&gt;5% 再用）</td><td>先测真实速度（不挂代理测一次、穿隧道再测一次），客户端 up/down 填实测值的 <strong>约 80%</strong>，服务器填同样值做上限</td><td>晚高峰丢包严重、被限速的线路；填太高反而慢且不稳，宁低勿高</td></tr>
+</table>
+<p><strong>QUIC 参数保持官方默认，别乱调：</strong>连接窗口 20MB / 流窗口 8MB（保持 2:5）、keepAlive 10 秒、maxIdleTimeout 30 秒、udpIdleTimeout 60 秒——这正是官方默认值，官方明确说不建议不懂就改。版本底线：Hy2 ≥2.9.2（修过高危漏洞）、Xray 保持较新版本、3x-ui 保持最新稳定版。</p></div>
+
+<div class="card step"><p><span class="num">5</span><strong>TLS 与 SNI：用自己的域名，别借别人的</strong></p>
+<ul>
+<li>IP 证书/自签证书是「弱伪装」——真网站不用它。用<strong>自己便宜的域名 + Let's Encrypt（ACME）证书</strong>，SNI 填自己的域名；客户端别图省事开 <code>insecure=1</code> 裸连，新版 Xray 已移除 allowInsecure，没域名时用证书指纹 <code>pinSHA256</code> 固定。</li>
+<li>面板里开 <strong>Reject unknown SNI</strong>（拒绝 SNI 对不上的握手，挡扫描）、Session Resumption 开、ALPN 保持 <code>h3</code>。</li>
+<li>给 Hy2 的域名在 Cloudflare 用<strong>灰云（仅 DNS）</strong>，橙云代理不转发 UDP，会把 Hy2 弄坏。</li>
+<li><strong>写死一句，记牢：</strong>Cloudflare 橙色云只代理 HTTP/HTTPS，不转发 Hysteria2 的 UDP/QUIC，也不能代理 VLESS Reality 的原始 TLS；同一个 IP 上可以 TCP 443 给 Xray、UDP 443 给 Hysteria2 并存，但同一个 TCP 443 不能既走 CDN 回源、又由本机程序直接监听——两件事只能选一件。</li>
+<li><strong>ECH 的实话：</strong>官方说 ECH 与混淆（salamander）叠加「没有额外收益」，只对裸奔的 A 道可能有用；而且<strong>没查到证据证明 3x-ui/Xray 的 Hy2 入站真的支持 ECH</strong>——面板里显示「ECH 开」不等于线上真生效，要去生成的 Xray JSON 里找 ech 字段核实。本页把它标为<strong>未证实</strong>，不算进防护。</li>
+<li>新混淆 Gecko 还在实验期：Mihomo 列了这个选项，但<strong>小火箭是否支持未证实</strong>，先别上，salamander 是稳妥默认。</li>
+</ul></div>
+
+<div class="card step"><p><span class="num">6</span><strong>VLESS + Reality 配法要点（备线）</strong></p>
+<ul><li>在面板建 VLESS 入站，传输选 TCP、安全选 Reality，生成密钥对（UUID、公私钥、shortId 都由面板生成，具体值只存面板/保险库，不写到任何公开地方）。</li>
+<li>目标 SNI 用一个真实存在、稳定的大站域名（面板生成时选），客户端指纹 fp=chrome。</li>
+<li>它和 Hy2 共用 443 不冲突：一个是 TCP 443、一个是 UDP 443，是两回事。</li>
+<li>建好后把它的路由指向 ISP 出站（下一步），它才成为「链式备线」而不是直出线。</li></ul></div>
+
+</section>
+
+<!-- ============ 6 链式 ============ -->
+<section id="s6"><h2>第 6 步 · ISP 链式代理：买来的 ISP 到底配在哪儿</h2>
+<p class="sub">这是最容易懵的一步，先说清结论：<strong>主配法是在 VPS 的 3x-ui 面板里配</strong>（配一次，所有客户端自动生效）；客户端里也能单独挂链，但那是临时用法。两个位置别搞混。</p>
+
+<figure class="fig"><div class="flowline"><span class="flowbox">客户端临时验 ISP</span><span class="flowarr">→</span><span class="flowbox">面板→出站→添加 SOCKS 出站</span><span class="flowarr">→</span><span class="flowbox">面板→路由→写规则</span><span class="flowarr">→</span><span class="flowbox">重启 Xray</span><span class="flowarr">→</span><span class="flowbox">双查出口 IP 验证</span></div><figcaption>图 · 第 6 步流程：链 ISP（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card"><h3 style="margin-top:0">位置一：面板里配（正式做法 ✓）</h3><p>把 ISP 配成 VPS 的一个<strong>出站</strong>，再用<strong>路由规则</strong>把指定入站的流量送给这个出站。好处：手机、电脑所有客户端连进来都自动走 ISP，不用在每台设备上单独设置；换 ISP 只改面板一处。</p></div>
+<div class="card"><h3 style="margin-top:0">位置二：客户端里配（临时/测试）</h3><p>在小火箭/Clash 里把 ISP 的 SOCKS5 直接当一个节点用，或做本地链式。好处：不用动服务器就能先验 ISP 本身通不通；短板：只有这台设备生效，且直连 ISP 时线路不如经 VPS 稳。<strong>验货用它，长期用位置一。</strong></p></div>
+
+<div class="card step"><p><span class="num">1</span><strong>先验货：ISP 本身通不通</strong></p><div class="tags"><span class="tag">在哪做：客户端临时加一个 SOCKS5 节点，或电脑命令行</span></div>
+<p>把第 2 步拿到的 ISP 地址/端口/账密先单独连一次，打开 IP 查询站，确认出口 IP 是买的那个、地区对。再验 ASN 与住宅属性（第 2 步的核对清单）。不通先找商家，别往下配。</p></div>
+<div class="card step"><p><span class="num">2</span><strong>在面板加出站</strong></p><div class="tags"><span class="tag">在哪做：3x-ui 面板 → Xray 设置 / 出站列表 → 添加出站</span></div>
+<ol><li>协议选 <strong>SOCKS</strong>（商家提供的若是 HTTP 就选 HTTP，以商家提供的协议为准）。</li><li>填 ISP 的地址、端口、用户名、密码。</li><li>给它起个一眼能认的名字，如 <code>isp-main</code>；若不同入站要用不同的 ISP 出站，再加一个如 <code>isp-vless</code>。</li><li>保存并重启 Xray 使其生效。</li></ol></div>
+<div class="card step"><p><span class="num">3</span><strong>写路由规则：谁走这个出站</strong></p><div class="tags"><span class="tag">在哪做：面板 → 路由规则 → 添加</span></div>
+<table>
+<tr><th>规则（示例）</th><th>入站</th><th>出站</th><th>效果</th></tr>
+<tr><td>VLESS 线 → ISP</td><td>VLESS 443 入站</td><td>ISP 出站</td><td>VLESS 备线露住宅 IP</td></tr>
+<tr><td>Hy2 线 → ISP</td><td>Hy2 443、47920 入站</td><td>ISP 出站</td><td>主力线露住宅 IP</td></tr>
+<tr><td>默认</td><td>其余入站（如直出线）</td><td>direct</td><td>视频/一般流量直出，不耗 ISP</td></tr>
+<tr><td>私网拦截</td><td>全部</td><td>block</td><td>拦 10/8、172.16/12、192.168/16、127/8 等私网段，防止有人拿这台代理打内网</td></tr>
+</table>
+<p><strong>顺序有讲究：</strong>具体规则在前、默认在后；AI 线路的规则里<strong>绝不能出现 direct 回落</strong>——ISP 挂了就应该报错断掉（fail-closed），而不是悄悄用机房 IP 连出去。这一点在客户端分组里再锁一道（第 7、8 步）。</p><div class="warn" style="margin:12px 0 0"><strong>AI 分流警告：</strong>域名规则只能覆盖已知的 AI 域名，未命中的新域名、子域名或 App 内直连会走兜底代理（不会自动进 AI 组），所以规则集要定期更新——发现新域名没进 AI 组就补一条，并复查客户端日志确认命中。</div></div>
+<div class="card step"><p><span class="num">4</span><strong>验证链式真的生效</strong></p>
+<ol><li>客户端连上 Hy2 主线，打开 IP 查询站：显示的是<strong>购买的 ISP 出口 IP</strong>（住宅）= 链式对了；显示的是<strong>VPS IP</strong>（机房）= 路由没生效，回去查规则顺序和出站名。</li><li>连上直出线再查一次：应显示机房 IP。两条线结果不同，分流才算对。</li><li>改完任何路由，重复这两查，别凭感觉。</li></ol></div>
+
+</section>
+
+<!-- ============ 7 订阅（面板导出） ============ -->
+<section id="s7"><h2>第 7 步 · 从面板导出订阅：用 3x-ui 自带的客户端功能</h2>
+<p class="sub">做什么：把前面建好的入站打包成订阅，直接从面板导出给手机/电脑客户端用。用什么：3x-ui 面板自带的「客户端」功能——不需要再搭任何额外的订阅服务，面板里点几下就有。在哪做：浏览器打开 3x-ui 面板。</p>
+<figure class="fig"><div class="flowline"><span class="flowbox">面板设置里开启订阅服务</span><span class="flowarr">→</span><span class="flowbox">入站里建/选一个客户端</span><span class="flowarr">→</span><span class="flowbox">把客户端挂到要用的入站上</span><span class="flowarr">→</span><span class="flowbox">点客户端的订阅/二维码</span><span class="flowarr">→</span><span class="flowbox">复制订阅链接导进客户端</span><span class="flowarr">→</span><span class="flowbox">以后改配置只需客户端更新订阅</span></div><figcaption>图 · 第 7 步流程：面板导出订阅（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure>
+
+
+<div class="card step"><p><span class="num">1</span><strong>先开面板的订阅服务（一次性设置，只做这一次）</strong></p>
+<ol>
+<li>订阅服务是 3x-ui 里<strong>独立于面板本身</strong>的一个服务，有自己的端口（默认 <strong>2096</strong>）和路径。面板 → 面板设置 → 订阅 → 通用页：确认「订阅服务」（<code>subEnable</code>）已打开——它默认就是开启的，没关过一般不用动。</li>
+<li><strong>要用 Clash 类客户端，必须再多开一个开关（最容易漏的一步）：</strong>同一页打开「Clash / Mihomo 订阅」（<code>subClashEnable</code>）。不开这个开关，面板只给通用订阅链接，Clash Verge Rev、FlClash、Clash Meta for Android 这类客户端导进去会报错或拉不到完整配置——因为它们要的不是一串节点链接，而是一整份 Mihomo 格式的 YAML 配置（格式区别见下方第 3 项后的对照表）。</li>
+<li>用 JSON 格式订阅的客户端（如部分 sing-box 用法）再打开「JSON 订阅」（<code>subJsonEnable</code>）；只用通用链接和 Clash 链接的，这个不开也行。</li>
+<li>记下面板给出的<strong>订阅端口</strong>和各条<strong>订阅路径</strong>（路径用随机字符串，不要用默认的）。保存后按面板提示重启面板。第 3 步说过：面板端口和订阅端口是两个不同的口——订阅端口也要在 ufw 和云厂商安全组里放行，不然客户端在外面拉不到订阅。</li>
+<li>订阅地址以面板显示的为准（绑了域名就用域名地址，没绑就是 IP + 订阅端口 + 路径），<strong>不要自己拼链接</strong>，拼错一位就拉不到。</li>
+</ol></div>
+
+<div class="card step"><p><span class="num">2</span><strong>「客户端」是什么，为什么订阅从它导出</strong></p>
+<ul>
+<li>3x-ui 里每个入站下面挂着<strong>客户端</strong>：一个客户端就是一个使用者的一套钥匙（UUID / 密码），外加一个专属的订阅 ID。</li>
+<li><strong>同一个客户端可以同时挂在多个入站上</strong>（Hy2 主力、Hy2 备线、VLESS 链式线、直出线都挂同一个），那么它的订阅链接一次就包含全部节点——一个链路、一个订阅，就是这么来的。</li>
+<li>每台设备 / 每个人建一个独立客户端：能单独看流量、单独停用、单独重置订阅 ID，出问题只影响它自己，不连累其他设备。</li>
+<li>节点在客户端里显示的名字 = 「入站备注 + 客户端名」拼出来的，所以入站备注起得清楚一点（第 4 步），导进来一眼就能认出哪条是哪条。</li>
+</ul></div>
+
+<div class="card step"><p><span class="num">3</span><strong>导出订阅：具体点法</strong></p>
+<ol>
+<li>面板 → 入站列表 → 点开入站 → 客户端列表 → 「添加客户端」：起名、生成 UUID/密码、保存。每个要进订阅的入站都挂上同一个客户端（客户端页里也可以统一管理）。</li>
+<li>点该客户端的<strong>订阅 / 二维码图标</strong>，面板会给出三样东西：<strong>订阅链接</strong>（整套节点）、<strong>二维码</strong>（手机扫码导入）、每个节点的<strong>单独分享链接</strong>（vless://、hysteria2:// 开头，只想要一条线时用它）。</li>
+<li>把订阅链接复制下来（或直接扫二维码），到第 9 步导进客户端。<strong>注意别拿错链接：</strong>客户端详情页里会<strong>分开列出 SUB 和 CLASH 两条链接</strong>——通用客户端拿 SUB，Clash 类客户端拿 CLASH，两条长得像、用途完全不同，拿错了导不进去或没有分流规则。对应关系见下方对照表。</li>
+<li>第 4 步每新建一个入站，说的「到第 7 步加进订阅测试」，指的就是：把客户端挂到新入站上 → 在客户端点一次更新订阅 → 新节点出现且测速通过。</li>
+</ol>
+<p><strong>订阅链接等同密码：</strong>不外发、不发群、不写进公开页面，截图要发先把链接打码。怀疑泄露了，就在面板里<strong>重置这个客户端的订阅 ID</strong>——旧链接立即作废，再用新链接重新导入一次就行，其他客户端不受影响。</p></div>
+
+<div class="card step"><p><span class="num">3+</span><strong>订阅格式对照：三种格式、三条路径，别拿错</strong></p>
+<p>同一个客户端的订阅，面板按格式分成三条路径（路径名是面板设置里的字段，可改成随机字符串；下表写的是字段名和默认形态）：</p>
+<table>
+<tr><th>格式</th><th>面板路径字段</th><th>内容是什么</th><th>给谁用</th></tr>
+<tr><td><strong>通用订阅（SUB）</strong></td><td><code>subPath</code></td><td>一串节点分享链接（vless://、hysteria2:// 等）；开了订阅加密（<code>subEncrypt</code>）时整串做 base64 编码</td><td>Shadowrocket、v2rayN、v2rayNG 等 Xray 系客户端</td></tr>
+<tr><td><strong>Clash / Mihomo 订阅（CLASH）</strong></td><td><code>subClashPath</code></td><td>一整份完整的 Mihomo YAML 配置（节点 + 代理组 + 规则都在里面）；<code>/mihomo/</code> 是这条路径的别名，效果相同</td><td>Clash Verge Rev、FlClash、Clash Meta for Android 等 Clash 类客户端；前提是第 1 项的 <code>subClashEnable</code> 已打开</td></tr>
+<tr><td><strong>JSON 订阅</strong></td><td><code>subJsonPath</code></td><td>JSON 格式的完整配置</td><td>需要 JSON 配置的客户端；前提是 <code>subJsonEnable</code> 已打开</td></tr>
+</table>
+<p class="small">补充两点：① <code>/clash-legacy/</code> 是留给旧版 Clash for Windows 的兼容路径，新客户端不要用它，用 CLASH / Mihomo 那条。② <strong>只有已启用的入站才会进订阅</strong>：某个节点在客户端里没出现，先回面板看那个入站是不是启用状态、客户端是不是挂在这个入站上，别急着重导。</p>
+<table>
+<tr><th>客户端</th><th>拿哪条链接</th></tr>
+<tr><td>Shadowrocket（小火箭）/ v2rayN / v2rayNG</td><td><strong>SUB</strong>（通用订阅）</td></tr>
+<tr><td>Clash Verge Rev / FlClash / Clash Meta for Android</td><td><strong>CLASH</strong>（Clash / Mihomo 订阅）</td></tr>
+</table>
+</div>
+
+<div class="card step"><p><span class="num">4</span><strong>改了配置，链接要不要换？（这一条最重要）</strong></p>
+<ul>
+<li><strong>不用换的情况（日常都是这种）：</strong>在面板里改入站参数、加新节点、删旧节点、改路由、换 ISP 出口——改完保存，无需再次导入，只要在手机/电脑客户端里点一次<strong>「更新订阅」</strong>，节点列表就变了。链接本身一个字都不动。</li>
+<li><strong>要重新导入的情况（只有这三种）：</strong>① 重置了这个客户端的订阅 ID；② 修改了订阅端口或订阅路径；③ 更换了服务器（IP / 域名变了）。</li>
+<li>所以日常维护就两件事：<strong>面板里改 → 客户端里更新订阅</strong>。没有第三步。</li>
+</ul></div>
+
+<div class="card step"><p><span class="num">5</span><strong>Clash 分组怎么搭（节点导进来之后，在客户端再锁一层分流）</strong></p>
+<p>面板订阅给的是节点本身；分组和故障切换是在 Clash 客户端里用这些节点搭的（覆写/分组设置），搭法如下：</p>
+<table>
+<tr><th>组</th><th>成员</th><th>类型</th><th>说明</th></tr>
+<tr><td>AI</td><td>Hy2 ISP 线 → VLESS ISP 线</td><td><strong>fallback</strong>（健康检查 https://www.gstatic.com/generate_204，间隔 60 秒）</td><td>主线超时自动切备线，恢复自动切回；两条同出口 IP，切线不换 IP。小火箭没有这种自动 fallback，用手动 select（见第 9 步）</td></tr>
+<tr><td>FINANCE</td><td>同 AI 的 ISP 线路</td><td>手动 select + 空回落 REJECT</td><td>银行、支付类域名走这里；没列全的银行验证域名仍有切 IP 的可能，彻底解法是支付专用浏览器单独走 ISP</td></tr>
+<tr><td>STREAM / VIDEO</td><td>VPS 直出为主</td><td>手动/自动</td><td>大流量不走 ISP</td></tr>
+<tr><td>PROXY（总开关）</td><td>各组</td><td>select</td><td>规则最后 MATCH 指向代理总组；手机端同理，FINAL 指向代理组——两端都不留直连兜底</td></tr>
+</table>
+<p class="small">AI 组要收全：Meta 全家桶（facebook、instagram、whatsapp、messenger、threads、meta、oculus 及其附属域名如 fburl.com、fb.gg、oculuscdn.com、oculusvr.com、llama.com、workplace.com 等）+ Gmail（gmail.com、googlemail.com）都写进 AI 规则。AI 组里只放 ISP 出口线路，不要混入任何直出或第三方公共节点。DNS 防泄漏参数在第 8 步统一配。</p></div>
+
+<div class="warn"><strong>确认做对了（逐项验，全过才算做对）：</strong>
+<ol style="margin:6px 0">
+<li>把订阅链接导进客户端（第 9 步）：节点列表里能看到这个客户端挂着的<strong>全部节点</strong>，名字和面板里的入站备注对得上。</li>
+<li>随便选一条节点连接、测速通过；连 AI 线查出口 IP，应是购买的 ISP 出口 IP（第 6 步的双查法）。</li>
+<li>在面板里改一个小地方（如某个入站备注），客户端点「更新订阅」：变化能同步过来 = 订阅链路是通的，以后改配置照这个流程走。</li>
+<li>订阅链接只存在于面板和客户端里，没有发到任何公开地方。</li>
+</ol></div>
+
+</section>
+
+<!-- ============ 8 防泄漏 ============ -->
+<section id="leak"><h2>第 8 步 · 防泄漏专章：一项一项讲透（本方案的重中之重）</h2>
+<p class="sub">「泄漏」= 以为流量在隧道里，实际有一部分从本地网络漏出去，把真实 IP、真实位置或浏览记录暴露给本地运营商和目标网站。一共五道防线，每道都给：原理 → 怎么配 → 怎么验。没实测过的，不写「已防住」。</p>
+
+<figure class="fig"><div class="flowline"><span class="flowbox">DNS 走 DoH</span><span class="flowarr">→</span><span class="flowbox">WebRTC 进隧道+STUN 规则</span><span class="flowarr">→</span><span class="flowbox">IPv6 关闭+REJECT</span><span class="flowarr">→</span><span class="flowbox">Kill Switch 熔断</span><span class="flowarr">→</span><span class="flowbox">每月五项体检</span></div><figcaption>图 · 第 8 步流程：防泄漏五道防线（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card step"><p><span class="num">1</span><strong>DNS 防泄漏</strong></p>
+<p><strong>原理：</strong>DNS 是「查网址对应的 IP」的电话簿。如果连接走了隧道、DNS 查询却走本地运营商，运营商照样知道访问了哪些站，网站也可能按 DNS 位置做分流。所以 DNS 必须也走代理、用加密的 DoH（DNS over HTTPS）。</p>
+<p><strong>怎么配（推荐值）：</strong></p>
+<ul>
+<li>代理 DNS：DoH 用业界通用的公共解析 <code>1.1.1.1</code>（Cloudflare）/ <code>8.8.8.8</code>（Google）（走隧道出去解析）</li>
+<li>直连 DNS：<code>119.29.29.29</code> 这类国内公共解析（只给国内直连域名用）</li>
+<li>劫持 53 端口：<code>dns-hijack any:53</code>——把所有明文 DNS 查询强制收进客户端处理，不让 App 绕过去</li>
+<li>Clash 用 <strong>fake-ip</strong> 模式：先给假 IP、真正解析在代理侧完成，本地不留真实解析记录</li>
+<li>系统层再补：路由器/系统 DNS 不要填运营商的；浏览器关「安全 DNS 用当前服务商」类自动选项，避免双通道</li>
+</ul>
+<p><strong>怎么验：</strong>连上隧道后打开 browserleaks 的 DNS 测试或 dnsleaktest 类站点，结果里<strong>只能出现 Cloudflare/Google 等国外 DNS、不能出现中国运营商 DNS</strong>。换任何 DNS 相关配置后重测一次。</p></div>
+
+<div class="card step"><p><span class="num">2</span><strong>WebRTC 防泄漏</strong></p>
+<p><strong>原理：</strong>WebRTC 是浏览器做视频通话/语音用的技术，它会用 STUN 协议「打洞」探出真实公网 IP——哪怕开着代理，网页里的脚本也能直接读到真 IP。这是优先级最高的防线。</p>
+<p><strong>怎么配（四层一起上）：</strong></p>
+<ul>
+<li><strong>隧道层：</strong>客户端开「包括所有网络/全局路由」，让 WebRTC 流量也进隧道。</li>
+<li><strong>规则层：</strong>STUN 相关域名和端口 <code>3478 / 5349 / 19302</code> 全部走 AI（ISP）组，不许直连。</li>
+<li><strong>浏览器层：</strong>能关 WebRTC 的浏览器就关或装限制插件；Safari 的处理见下。</li>
+<li><strong>iPhone 的实话：</strong>较新版本的 iOS Safari 里，WebRTC 的 mDNS 混淆（用随机假名代替本地 IP）是默认行为——但这只藏本地 IP，公网 IP 还得靠隧道+规则兜住，所以 iPhone 上的防线 = 客户端隧道 + 系统锁定模式 + 上面的规则，缺一不可。</li>
+</ul>
+<p><strong>怎么验：</strong>打开 <strong><a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks.com/webrtc</a></strong>：公网 IP 一栏应为<strong>空</strong>或只显示代理出口 IP，出现真实公网 IP 就是漏了。验收标准就一条：显示 No Leak、WebRTC 公网 IP 空白、出口是购买的住宅 IP、DNS 全是国外 DNS。</p></div>
+
+<div class="card step"><p><span class="num">3</span><strong>IPv6 防泄漏</strong></p>
+<p><strong>原理：</strong>很多代理只处理 IPv4，流量若从 IPv6 通道走，等于没代理。本地网络若有 IPv6，它会绕开整套 IPv4 隧道。</p>
+<p><strong>怎么配：</strong>客户端与配置里 <code>ipv6: false</code> 全局关闭 IPv6；再加一条兜底规则 <code>IP-CIDR6 ::/0 → REJECT</code>（所有 IPv6 目标直接拒绝，宁断勿漏）。服务器侧 ufw 同样别放行没在用的 v6 入站。</p>
+<p><strong>怎么验：</strong>开隧道后访问 IPv6 测试站，应显示 IPv6 不可用/无 IPv6 出口；browserleaks 的 IP 页不应出现任何 IPv6 地址。</p></div>
+
+<div class="card step"><p><span class="num">4</span><strong>Kill Switch（断线熔断）</strong></p>
+<p><strong>原理：</strong>隧道断开的一瞬间，系统默认会「好心地」改走本地直连——这一秒就漏了。Kill switch 的作用是：隧道不在，流量宁可全断，也不许直连出去（fail-closed）。</p>
+<p><strong>怎么配（两层）：</strong></p>
+<ul>
+<li><strong>Clash 层：</strong>TUN 模式开启 + <code>stack: system</code> + <code>auto-route</code> + <code>strict-route</code> + <code>dns-hijack any:53</code>。规则层做到 fail-closed：国外流量没有 DIRECT 回落，AI 节点全挂时直接报错、不断网直连。</li>
+<li><strong>Windows 系统层（真熔断）：</strong>用系统防火墙把出站默认设为阻止，只放行 TUN 网卡、代理客户端内核、局域网与 DHCP。可以写一个 PowerShell 脚本一键切换（带撤销参数；运行前先自动定位内核程序和 TUN 网卡，找不到就不动任何设置，执行前再人工确认一次）。</li>
+<li><strong>iPhone 层：</strong>小火箭开全局路由 +「包括所有网络」，再配合系统锁定模式收紧。但要说清：<strong>iOS 和 Clash Verge 官方都不保证断线时一定阻断直连</strong>，不要把客户端设置当成「自带 kill switch」的承诺——断线时到底阻不阻断，只能按下方验法实测，测过才算数。</li>
+</ul>
+<p><strong>怎么验：</strong>连着隧道刷网页时，手动把节点关掉/断网重连，观察：网页应报错或转圈，<strong>绝不能</strong>在断开的几秒里用本地网络刷出来。能刷出来 = 熔断没生效。</p></div>
+
+<div class="card step"><p><span class="num">5</span><strong>分流防泄漏（规则层兜底）</strong></p>
+<p><strong>原理：</strong>前四道防的是「通道漏」，这道防的是「规则漏」：某个域名没写进规则、走了默认策略，默认若是直连就漏了。</p>
+<p><strong>怎么配：</strong></p>
+<ul>
+<li>兜底顺序：UDP 守卫规则放在 MATCH 之前；最后一条 MATCH/FINAL 指向代理组（电脑 MATCH → 代理总组，手机 FINAL → 代理组），<strong>国外流量没有任何一条路能落到 DIRECT</strong>。</li>
+<li>国内直连只认明确的国内规则（如 GEOIP CN），这条规则<strong>不能删</strong>——删了国内流量会改走代理（慢且费流量）；反过来也别把国外域名误写进直连。</li>
+<li>新装 App 后抽查客户端的连接日志：看它的域名都命中了哪条规则、走了哪个出站，发现直连国外的就补规则。</li>
+</ul>
+<p><strong>怎么验：</strong>每月做一次「全套体检」：① browserleaks WebRTC ② DNS 泄漏测试 ③ IPv6 测试 ④ IP 查询站核对各线出口 ⑤ kill switch 断线测试。五项全过才叫防住；任何一项没测，就只能说「未验证」。</p></div>
+
+</section>
+
+<!-- ============ 9 客户端 ============ -->
+<section id="s9"><h2>第 9 步 · 装客户端、导订阅、真正用起来</h2>
+<p class="sub">服务器全配好只是「有机房」，这一步做完才算「能坐下来用」。iPhone、Android、Windows / Mac / Linux 分别写，照着点。先记住一条分界：客户端分两大家——<strong>Clash 类</strong>（Mihomo 内核：Clash Verge Rev、FlClash、Clash Meta for Android）拿第 7 步的 <strong>CLASH 链接</strong>，强项是规则分流和代理组；<strong>Xray 类</strong>（v2rayN、v2rayNG）和小火箭拿 <strong>SUB 通用链接</strong>，强项是简单直接、协议支持全。两类都能连本方案的全部节点，区别只在分流能力和界面，选顺手的即可。</p>
+<figure class="fig"><div class="flowline"><span class="flowbox">后台现取订阅链接</span><span class="flowarr">→</span><span class="flowbox">客户端＋→Subscribe 粘贴</span><span class="flowarr">→</span><span class="flowbox">选 Hy2 ISP 线</span><span class="flowarr">→</span><span class="flowbox">开全局路由/包括所有网络</span><span class="flowarr">→</span><span class="flowbox">连接→查 IP→browserleaks 验漏</span></div><figcaption>图 · 第 9 步流程：装客户端（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card step"><p><span class="num">1</span><strong>iPhone · Shadowrocket（小火箭）</strong></p><div class="tags"><span class="tag">用什么：小火箭 App</span><span class="tag">在哪做：iPhone</span></div>
+<ol>
+<li>用美区 Apple ID 在 App Store 购买/下载 Shadowrocket（付费 App，一次买断）。</li>
+<li>取订阅链接：去面板里点开对应的客户端，复制它的 <strong>SUB 通用链接</strong>（或直接扫二维码）——链接不在本页，去面板现取。</li>
+<li>小火箭首页右上角 <span class="kbd">+</span> → 类型选「Subscribe（订阅）」→ 粘贴链接 → 完成。节点列表出现 Hy2/VLESS 等节点 = 导入成功。</li>
+<li>设置：全局路由选「配置」模式（按订阅里的规则分流）；打开第 8 步说的防泄漏相关开关（包括所有网络 开）。</li>
+<li>选线路：日常挂 <strong>Hysteria2 ISP 线</strong>；它挂了手动切第二条 VLESS ISP 线（出口 IP 不变）。小火箭没有 Clash 那种自动 fallback，别等它自动切。</li>
+<li>点顶部开关连接。状态栏出现 VPN 标志后，去浏览器打开 IP 查询站核对出口 IP，再打开 browserleaks 做一次 WebRTC 检查（第 8 步验法）。</li>
+<li>以后换节点：不用重新导入，在小火箭里对订阅下拉/点更新即可（链接没变、内容已更新）。</li>
+</ol></div>
+<div class="card step"><p><span class="num">2</span><strong>电脑 · Clash Verge Rev（Mihomo 内核）</strong></p><div class="tags"><span class="tag">用什么：Clash Verge Rev</span><span class="tag">在哪做：Windows / macOS / Linux 桌面</span><span class="tag">订阅：CLASH 链接</span></div>
+<p>桌面端最常用的 Clash 类客户端，内置 Mihomo（即 Clash.Meta）内核，规则分流、代理组、TUN 模式都齐全，第 7 步的 AI fallback 组和第 8 步的防泄漏参数都是在它这一类客户端里落地的。</p>
+<ol>
+<li>从 <a href="https://github.com/clash-verge-rev/clash-verge-rev/releases" target="_blank" rel="noopener">Clash Verge Rev 官方 GitHub 发布页</a>下载安装（只下官方源，别用网盘二手包）。</li>
+<li>取 <strong>CLASH 链接</strong>（面板里点开客户端，复制标着 CLASH 的那条，前提是第 7 步已开 Clash / Mihomo 订阅开关）→ 左侧「订阅」→ 粘贴导入 → 选中它。</li>
+<li>在覆写/扩展设置里落实第 7、8 步的内容：AI fallback 组、DNS 防泄漏参数与 TUN 参数。导入后确认 TUN 模式已开，并按第 8 步实测断线是否阻断，不要默认它自带熔断。</li>
+<li>（可选，要真熔断再做）用第 8 步的系统层防火墙脚本开启熔断，不用时用撤销参数还原。</li>
+<li>在「代理」页确认：AI 组当前是 Hy2 ISP 线、PROXY 组能切换；打开浏览器查出口 IP 与 DNS 泄漏。</li>
+<li>日常：Clash 的 AI 组会自动故障切换（健康检查间隔按第 7 步设置），无需手动干预；状态不对时先看 Clash 日志命中了哪条规则。</li>
+</ol></div>
+<div class="card step"><p><span class="num">3</span><strong>全平台 · FlClash（Mihomo 内核）</strong></p><div class="tags"><span class="tag">用什么：FlClash</span><span class="tag">在哪做：Android / Windows / macOS / Linux</span><span class="tag">订阅：CLASH 链接</span></div>
+<p>开源（GPL-3.0）、无广告的跨平台 Clash 类客户端，仓库为 <a href="https://github.com/chen08209/FlClash" target="_blank" rel="noopener">chen08209/FlClash</a>，基于 Mihomo（Clash.Meta）内核。一套界面走遍手机和电脑：规则分流、代理组、节点测速、系统代理、TUN 模式都有，界面比老牌 Clash 客户端简洁，新手更容易上手。</p>
+<ol>
+<li>只从 <a href="https://github.com/chen08209/FlClash/releases" target="_blank" rel="noopener">FlClash 官方 GitHub Releases</a> 下载对应平台的安装包（Android 装 APK、Windows 装安装版），不要用第三方下载站的包。</li>
+<li>打开 App → 配置页 → 新建配置 → 从 URL 导入 → 粘贴面板里的 <strong>CLASH 链接</strong> → 保存并启用这份配置。</li>
+<li>在代理页确认节点和分组都在（AI 组、PROXY 组能看到），选好 AI 组的线路；回到主页打开连接开关，需要全局接管时在设置里开 TUN 模式 / 系统代理。</li>
+<li>连接后照例查出口 IP；安卓上再到 browserleaks 验一次 WebRTC（第 8 步验法）。以后在配置页点更新即可刷新订阅，链接不用重导。</li>
+</ol></div>
+<div class="card step"><p><span class="num">4</span><strong>Android · Clash Meta for Android（Mihomo 内核）</strong></p><div class="tags"><span class="tag">用什么：Clash Meta for Android</span><span class="tag">在哪做：Android 手机</span><span class="tag">订阅：CLASH 链接</span></div>
+<p>安卓上的老牌 Clash 类客户端，仓库为 <a href="https://github.com/MetaCubeX/ClashMetaForAndroid" target="_blank" rel="noopener">MetaCubeX/ClashMetaForAndroid</a>，内置 Mihomo 内核。本方案用到的协议它都支持：Hysteria2、VLESS Reality、TUIC v5 都能跑，也带 TUN 模式；想要和电脑端 Clash 完全一致的分流规则和代理组，安卓选它。</p>
+<ol>
+<li>从官方 GitHub Releases 下载 APK 安装（认准 MetaCubeX 这个仓库，别下改名仿冒版）。</li>
+<li>打开 App → 配置 → 新建配置 → 从 URL 导入 → 粘贴 <strong>CLASH 链接</strong> → 下载完成后点启用。</li>
+<li>在「代理」里选线路（AI 组日常挂 Hy2 ISP 线），回主页点开关连接；需要按应用分流时，在设置里用它的分应用代理功能单独指定。</li>
+<li>连接后查出口 IP、验 WebRTC；节点有变更时在配置页对这条配置点更新。</li>
+</ol></div>
+<div class="card step"><p><span class="num">5</span><strong>电脑 · v2rayN（Xray 内核）</strong></p><div class="tags"><span class="tag">用什么：v2rayN</span><span class="tag">在哪做：Windows 为主，也支持 macOS / Linux</span><span class="tag">订阅：SUB 链接</span></div>
+<p>Windows 上最常用的图形客户端之一，Xray 内核。特点是<strong>解压即用</strong>、不用安装：支持订阅导入、批量测速、自定义路由规则，对 VLESS Reality、Hysteria2 这类新协议跟进快。不需要 Clash 那套 YAML 分流、只想导订阅选节点就用的人，选它最省事。</p>
+<ol>
+<li>从 <a href="https://github.com/2dust/v2rayN/releases" target="_blank" rel="noopener">v2rayN 官方 GitHub Releases</a> 下载对应系统的压缩包，解压到固定文件夹后运行主程序。</li>
+<li>订阅分组 → 添加 → 粘贴面板里的 <strong>SUB 通用链接</strong> → 保存后点「更新订阅」，节点列表出现全部节点即导入成功。</li>
+<li>双击选一条节点设为活动服务器，在设置里开系统代理（或 TUN 模式全局接管），托盘图标右键可切换代理模式。</li>
+<li>连接后查出口 IP 确认线路；测速在主界面全选节点后一键进行。注意：它没有 Clash 的 fallback 代理组，AI 线路切换靠手动换节点（和第 7 步说的逻辑一致）。</li>
+</ol></div>
+<div class="card step"><p><span class="num">6</span><strong>Android · v2rayNG（Xray 内核）</strong></p><div class="tags"><span class="tag">用什么：v2rayNG</span><span class="tag">在哪做：Android 手机</span><span class="tag">订阅：SUB 链接</span></div>
+<p>安卓上最常用的 Xray 类客户端，可以理解为 v2rayN 的手机版：支持订阅导入、<strong>分应用代理</strong>（指定哪些 App 走代理、哪些直连）、流量统计，界面简单、耗电低。只用一台安卓手机、不想折腾规则分流的人，选它足够。</p>
+<ol>
+<li>从 <a href="https://github.com/2dust/v2rayNG/releases" target="_blank" rel="noopener">v2rayNG 官方 GitHub Releases</a> 下载 APK 安装。</li>
+<li>右上角菜单 → 订阅分组设置 → 添加 → 粘贴 <strong>SUB 通用链接</strong> → 回主界面点更新订阅，节点出现即成功。</li>
+<li>点选一条节点 → 点底部连接按钮启动；要分应用时在设置里开「分应用代理」逐个勾选。</li>
+<li>连接后查出口 IP、验 WebRTC。同开发者还有一个 <strong>v2flyNG</strong>：界面和用法几乎一样，只是内核换成 v2fly——两个拿不准时直接选 v2rayNG（Xray 内核与本方案服务端同源，兼容性最稳）。</li>
+</ol></div>
+<div class="card"><h3 style="margin-top:0">客户端怎么选（一张表定下来）</h3>
+<table>
+<tr><th>设备</th><th>想要规则分流 / 自动故障切换</th><th>只想简单导订阅就用</th></tr>
+<tr><td>iPhone</td><td colspan="2">Shadowrocket（小火箭）——iOS 上事实标准，拿 SUB 链接；无自动 fallback，手动切线</td></tr>
+<tr><td>Android</td><td>Clash Meta for Android 或 FlClash（CLASH 链接）</td><td>v2rayNG（SUB 链接）</td></tr>
+<tr><td>Windows / Mac / Linux</td><td>Clash Verge Rev 或 FlClash（CLASH 链接）</td><td>v2rayN（SUB 链接）</td></tr>
+</table>
+<p class="small">注意 sing-box 测 VLESS Reality 有版本兼容坑（第 5 步提过），日常用没问题、排错时换 Xray 系客户端验证。无论选哪个客户端，连接后都要做同一套验收：查出口 IP（AI 线应是 ISP 住宅 IP）+ browserleaks 验 WebRTC + DNS 泄漏测试（第 8、10 步）。</p></div>
+
+</section>
+
+<!-- ============ 10 安全维护 ============ -->
+<section id="s10"><h2>第 10 步 · 安全、监控与日常维护</h2>
+
+<figure class="fig"><div class="flowline"><span class="flowbox">改前备份 x-ui.db</span><span class="flowarr">→</span><span class="flowbox">改一处测一处</span><span class="flowarr">→</span><span class="flowbox">定期查节点状态</span><span class="flowarr">→</span><span class="flowbox">每月自查清单</span><span class="flowarr">→</span><span class="flowbox">到期前提醒续费</span></div><figcaption>图 · 第 10 步流程：安全与维护（示意图，非真实截图；所有值均为示例/占位）</figcaption></figure><div class="card"><h3 style="margin-top:0">安全红线（写死，不商量）</h3>
+<ul>
+<li>AI 只走 ISP，绝不走机房 IP、绝不自动切直出；任何配置改动先按链式现状核对再动。</li>
+<li>密码、UUID、Reality 密钥、订阅链接、商家密码：只存保险库和面板，不进聊天、不进公开文件。</li>
+<li>面板必须改默认端口+路径+密码；SSH 用密钥、改非标端口。</li>
+<li>改配置三件套：先备份 x-ui.db → 改一处 → 测一处。一次只改一个变量，出问题才知道是谁。</li>
+</ul></div>
+<div class="card"><h3 style="margin-top:0">日常监控与提醒</h3>
+<ul>
+<li><strong>节点可用性：</strong>平时在客户端里测速就能发现断线；想自动一点的，可以用现成的在线状态监控工具定时探测服务器端口，连续多次不通再发通知，避免误报。</li>
+<li><strong>订阅维护：</strong>节点有变更只改面板，客户端更新一次订阅即可；定期检查每个客户端的订阅还能正常拉取、节点数量和面板里对得上。</li>
+<li><strong>费用与到期：</strong>给每个付费服务设到期前提醒（如提前 2 天），额度型服务剩两成左右就预警；不要依赖商家的自动续费默认设置，到期是否续费自行决定。</li>
+</ul></div>
+
+<div class="card"><h3 style="margin-top:0">备份线怎么「养」（方案 C / 备用 ISP 的维护法）</h3>
+<p>核心结论：同 IP 的备份等于没备份。真备份要<strong>不同 IP、最好不同商家</strong>，且要像主线一样养：</p>
+<ul><li>独立域名/证书、独立密码，不与主线共用一套凭证。</li>
+<li>放进 Clash 的 fallback 组做探活（这条备用线的检查间隔建议 ≥300 秒，太短会抖动；与第 7 步 AI 组 60 秒健康检查不是一回事，那个是主力线故障切换用的），靠 generate_204 小流量探活，别跑大流量。</li>
+<li>每月手动切过去用 10–15 分钟测速一次；每季度重启一次备用 VPS，确认跳跃转发和防火墙规则重启后还在（最常见的「备份失效」就是重启丢规则）。</li>
+<li>证书靠 ACME 自动续（留好 80 端口或 DNS 验证），别让它闲置到过期。</li></ul></div>
+<div class="card"><h3 style="margin-top:0">验收判据（不要只写「网络正常」，逐条按标准判）</h3><ul class="check"><li><strong>出口 IP：</strong>连 AI 线查 IP，显示的是购买的 ISP 出口 IP（住宅）；连直出线查 IP，显示的是 VPS 机房 IP——两条线结果不同且各对，才通过</li><li><strong>DNS：</strong>泄漏测试结果里只有境外 DoH 解析（如 Cloudflare / Google），没有任何本地运营商 DNS，才通过</li><li><strong>WebRTC：</strong>browserleaks WebRTC 页公网 IP 为空、或只显示隧道出口 IP，不出现真实公网 IP，才通过</li><li><strong>IPv6：</strong>IPv6 测试显示无 IPv6 出口、检测不到 IPv6 地址，才通过</li><li><strong>Kill switch：</strong>手动断开节点/断网重连时网页报错或转圈、绝不在断开间隙用本地网络刷出内容，才通过；能刷出即不通过，回第 8 步重配并重测</li><li><strong>AI 分流：</strong>打开一个 AI 站点后查客户端日志，该域名命中 AI 组、走了 ISP 出站，才通过；命中直连或兜底组即不通过，补规则后重测</li></ul><p class="small">六条全过才叫验收通过；任何一条没测，结论只能写「未验证」，不能写「正常」。</p></div>
+<div class="card"><h3 style="margin-top:0">每月自查清单</h3>
+<ul class="check">
+<li>五项防泄漏体检全过（第 8 步第 5 项）</li>
+<li>ISP 线的出口都是同一个住宅 IP，直出线是 VPS 机房 IP</li>
+<li>Hy2 / Xray / 3x-ui 已更新到安全版本（Hy2 ≥2.9.2）</li>
+<li>x-ui.db 有一份当月备份</li>
+<li>VPS 流量、ISP 到期日、面板证书有效期都看过一眼</li>
+</ul></div>
+
+</section>
+
+<!-- ============ 排错 ============ -->
+<section id="faq">
+<h2>排错表：卡住了先查这里</h2>
+<table>
+<tr><th>症状</th><th>最可能的原因</th><th>怎么办</th></tr>
+<tr><td>SSH 连不上</td><td>端口填错（还填着默认 22，或改端口后没更新连接）；或当前网络拦了该端口</td><td>核对商家提供的或后续修改过的 SSH 端口；换网络/换客户端再试；别反复猜 IP——IP 和端口都对时，先怀疑通道拦截</td></tr>
+<tr><td>开了端口跳跃就连不上</td><td>服务器没加 REDIRECT 转发，或防火墙段与客户端段不一致</td><td>先关跳跃直连监听端口验证，再按第 5 步逐项对段、查 PREROUTING 计数</td></tr>
+<tr><td>连上但出口是机房 IP</td><td>路由规则没生效/顺序错/出站名对不上</td><td>第 6 步第 4 项双查法定位；查规则顺序与出站名拼写（面板拼出的节点名要原样引用）</td></tr>
+<tr><td>VLESS 节点 sing-box 测不通</td><td>sing-box 与新版 Xray 的已知不兼容</td><td>用 Xray 系客户端测，别急着改服务器配置</td></tr>
+<tr><td>Hy2 突然全断、VLESS 还能用</td><td>UDP 被运营商掐/限速</td><td>切 VLESS 备线；恢复后试 Hy2 的备用端口与跳跃道</td></tr>
+<tr><td>browserleaks 显示真实 IP</td><td>WebRTC 没进隧道或规则缺失</td><td>按第 8 步第 2 项逐层查：全局路由 → STUN 规则 → 浏览器设置</td></tr>
+<tr><td>AI 平台提示异常/要验证</td><td>出口 IP 变了，或误走了直出</td><td>先查当前出口是不是购买的 ISP 住宅 IP；查客户端日志命中规则；确认期间别频繁切线</td></tr>
+<tr><td>订阅更新后节点没变</td><td>面板里改完没保存，或客户端没刷新到最新；也可能订阅 ID 被重置过，旧链接已失效</td><td>先确认面板里入站和客户端已保存且启用，再在客户端手动更新订阅；还不行就回面板复制最新订阅链接重新导入</td></tr>
+</table>
+<details><summary>资料来源与未证实项（点开）</summary>
+<p class="small">Hysteria2 顶配部分主要依据以下官方资料：<a href="https://v2.hysteria.network/" target="_blank" rel="noopener">Hysteria2 官方文档</a>（Full Server Config / ECH / Port-Hopping）、Xray-core Hysteria2 文档（v26.11 固定版）、<a href="https://github.com/MHSanaei/3x-ui" target="_blank" rel="noopener">3x-ui 官方仓库</a>提交记录、<a href="https://wiki.metacubex.one/en/config/inbound/tun/" target="_blank" rel="noopener">Mihomo 官方配置文档</a>及公开的 3x-ui Hy2 实践指南。明确未证实、不当结论用的四项：① 3x-ui/Xray 的 Hy2 入站是否真支持 ECH；② 3x-ui 面板是否有 Hy2 伪装开关（随版本定）；③ 小火箭是否支持 Gecko 混淆；④ 小火箭是否有 Clash 式自动 fallback（按手动处理）。商家价格与政策会变，下单前以官网当时页面为准。端口一节的 CDN 端口名单出自 Cloudflare 官方文档 <a href="https://developers.cloudflare.com/fundamentals/reference/network-ports/" target="_blank" rel="noopener">Network ports</a>（可代理的 HTTPS 端口：443、2053、2083、2087、2096、8443）。第 3 步的 16MB UDP 缓冲（<code>net.core.rmem_max / wmem_max = 16777216</code>）出自 Hysteria2 官方文档的服务端调优建议：缓冲太小，日志里会出现 <code>failed to sufficiently increase receive buffer size</code> 报错，照官方值调大即可。</p>
+</details>
+<p class="small" style="margin-top:24px">本页只讲通用方法与标准；文中 IP、端口、配置均为占位或示例，密码、密钥、订阅链接只存保险库与面板，不写进任何页面。</p>
+</section>
+<section id="opensource">
+<h2>开源说明</h2>
+<div class="card">
+<p>本方案为通用公开方案，面向从零开始的读者编写，文中所有 IP、端口、域名、token、账号均为示例或占位符，不对应任何个人的真实配置。欢迎按开源协议使用、转载与改进本方案，也欢迎提交修正和补充。</p>
+<p>使用提醒：搭建时请把示例值全部换成实际值；<strong>订阅链接和 token 等凭证信息请勿公开分享</strong>，不要写进公开仓库、公开页面、截图或群聊，只保存在密码管理器（保险库）中，需要时去面板里现取。</p>
+</div>
+</section>
+</div>
+
+<script>
+(function(){
+  function fallbackCopy(text, btn){
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    var ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+    btn.textContent = ok ? '已复制' : '复制失败，请手动全选复制';
+    setTimeout(function(){ btn.textContent = '复制'; }, 2000);
+  }
+  document.querySelectorAll('.codecard').forEach(function(card){
+    var btn = card.querySelector('.copybtn');
+    var pre = card.querySelector('pre');
+    if(!btn || !pre) return;
+    btn.addEventListener('click', function(){
+      var text = pre.innerText || pre.textContent;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          btn.textContent = '已复制';
+          setTimeout(function(){ btn.textContent = '复制'; }, 2000);
+        }, function(){ fallbackCopy(text, btn); });
+      } else { fallbackCopy(text, btn); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
