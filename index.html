@@ -154,9 +154,15 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line)}
 ufw default deny incoming
 ufw allow &lt;SSH端口&gt;/tcp
 ufw enable
-printf 'net.core.rmem_max=16777216\nnet.core.wmem_max=16777216\n' &gt; /etc/sysctl.d/99-hysteria.conf
+# 先查 BBR 有没有生效：两行都要是 bbr / fq
+sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc
+# 没开就写进去再加载
+printf 'net.ipv4.tcp_congestion_control=bbr\nnet.core.default_qdisc=fq\n' &gt; /etc/sysctl.d/99-bbr.conf
+sysctl --system
+# UDP 缓冲：上限 32MB，默认 4MB（1GB 左右的小机器默认不要给太大，防 OOM）
+printf 'net.core.rmem_max=33554432\nnet.core.wmem_max=33554432\nnet.core.rmem_default=4194304\nnet.core.wmem_default=4194304\nnet.core.netdev_max_backlog=16384\nnet.ipv4.tcp_rmem=4096 131072 33554432\nnet.ipv4.tcp_wmem=4096 16384 33554432\n' &gt; /etc/sysctl.d/99-buffers.conf
 sysctl --system</pre></div></div>
-<p>防火墙默认拒绝入站，只放行用到的端口。每加一个服务就回来补一条放行；商家有云防火墙/安全组的，同步放行，只开 ufw 不开安全组照样不通。最后一行是给 Hysteria2 留 UDP 缓冲，官方建议值 16MB。</p>
+<p>防火墙默认拒绝入站，只放行用到的端口。每加一个服务就回来补一条放行；商家有云防火墙/安全组的，同步放行，只开 ufw 不开安全组照样不通。BBR 加 fq 是 Hy2 的标配，先查再配。缓冲上限给 32MB 是给 Hy2 的 UDP 留的，默认只给 4MB：上限是天花板，默认是每条连接起步实际占的量，小内存机器默认给大了容易 OOM。改完已有连接不生效，要重连才用新值。</p>
 <h3>3. 装面板并加固</h3>
 <p>运行官方仓库 README 里的安装命令，就是用 curl 拉官方 <code>install.sh</code> 一行装好（不要用二手博客的旧链接）。支持 Ubuntu、Debian 等主流系统，配置默认存 SQLite 数据库，也就是后面要备份的 <code>x-ui.db</code>。装完终端会打印随机生成的用户名、密码和访问路径，先存进密码管理器；忘了或要改，在服务器终端运行 <code>x-ui</code> 命令能看设置、重置账号。装完立刻做完这六项再往下走：</p>
 <ul class="check">
@@ -234,6 +240,7 @@ ufw allow 20000:30000/udp</pre></div></div>
 <h3>其余参数</h3>
 <ul>
 <li><strong>拥塞控制选 BBR</strong>：两边都不填带宽即可。「开了 Brutal 又把带宽填 0」等于没开，实际跑的是 BBR，别留这种模糊状态。丢包长期 &gt;5% 再用 Brutal：先实测速度，客户端和服务器都填实测值的约 80%。</li>
+<li><strong>速度上不去先分段测</strong>：先在服务器上测它到公网的上行，再在客户端上测它到服务器的上行。服务器侧快、客户端侧慢，瓶颈在客户端到服务器这一段，换拥塞算法、加 Brutal 都补不上物理上限；两边都慢，再查服务器和线路。</li>
 <li>QUIC 参数保持官方默认（连接窗口 20MB / 流窗口 8MB、keepAlive 10 秒、maxIdleTimeout 30 秒、udpIdleTimeout 60 秒），不懂不要改。版本底线：Hy2 ≥ 2.9.2，Xray 和 3x-ui 保持较新版本。</li>
 <li><strong>TLS 用自己的域名</strong> + Let's Encrypt 证书，SNI 填自己的域名，不要自签、不要借别人的 SNI，客户端不要开 <code>insecure=1</code>。开 Reject unknown SNI，ALPN 保持 <code>h3</code>。Hy2 的域名在 Cloudflare 用灰云（仅 DNS）。</li>
 <li>ECH 和新混淆 Gecko 都没有足够证据证明在 3x-ui/Xray 和小火箭上真生效，先不上。</li>
@@ -303,12 +310,24 @@ ufw status</pre></div></div>
 <h3>Clash 分组（导进来之后在客户端里搭）</h3>
 <table>
 <tr><th>组</th><th>成员</th><th>类型</th></tr>
-<tr><td>AI</td><td>Hy2 ISP 线 → VLESS ISP 线</td><td>fallback，健康检查 https://www.gstatic.com/generate_204，间隔 60 秒；主线挂了自动切，恢复切回，两条同出口不换 IP</td></tr>
-<tr><td>FINANCE</td><td>同 AI 的 ISP 线路</td><td>手动 select，无回落走 REJECT</td></tr>
-<tr><td>STREAM / VIDEO</td><td>VPS 直出</td><td>大流量不走 ISP</td></tr>
-<tr><td>PROXY 总组</td><td>各组</td><td>select；最后的 MATCH 指向它，不留直连兜底</td></tr>
+<tr><td>AI</td><td>ISP 线路（Hy2 → VLESS，同出口）</td><td>fallback，健康检查 https://www.gstatic.com/generate_204，间隔 30 秒；主线挂了自动切，恢复切回，不换出口 IP</td></tr>
+<tr><td>FINANCE</td><td>同 AI 的 ISP 线路</td><td>手动 select；交易期间不自动切换，无回落走 REJECT</td></tr>
+<tr><td>STREAM</td><td>只走 ISP 线路</td><td>手动 select；流媒体不走机房 IP</td></tr>
+<tr><td>VIDEO</td><td>VPS 直出优先，ISP 线路备用</td><td>手动 select；大流量不耗 ISP</td></tr>
+<tr><td>PROXY</td><td>通用海外代理，VPS 直出优先，ISP 线路备用</td><td>手动 select</td></tr>
 </table>
+<p><strong>兜底：</strong>最后一条 MATCH（电脑）/ FINAL（手机）指向 AI 组，未匹配流量走 ISP 出口，不回落直出。<strong>规则只引用组名，不直接引用节点名</strong>——换 VPS 或 ISP 时只改分组里的节点，规则一行不用动；换 VPS 还要改规则里本机 IP 的那条 DIRECT 规则。节点名不要随意改，客户端已存的分组选择按名字引用，改名后要逐组重选，光刷新订阅修不好。</p>
 <p class="small">AI 组只放 ISP 线路。规则要收全 Meta 系（facebook、instagram、whatsapp、messenger、threads、meta、oculus 及 fburl.com、fb.gg、oculuscdn.com、oculusvr.com、llama.com、workplace.com）和 Gmail（gmail.com、googlemail.com）。小火箭没有自动 fallback，用手动 select，见第 9 步。</p>
+<h3>分流规则怎么写</h3>
+<ul>
+<li><strong>顺序即优先级，先命中先生效。</strong>子域名规则永远写在父域名规则之前：例如 accounts.google.com 的 AI 规则写在 google.com 的 PROXY 规则之后，就永远命中不了，等于没写。改完规则要逐条自查有没有这种死规则。</li>
+<li><strong>规则集先拉下来逐条对。</strong>引用远程规则集时，里面的域名也要看：规则集在前、显式规则在后，显式规则会被规则集抢先命中。只看规则集的名字不看内容，等于没审。</li>
+<li><strong>fake-ip 下不用 IP 核验当关口。</strong>DNS 是 fake-ip 模式时，域名解析结果是假 IP，基于真实 IP 段核验的子规则恒不命中；国内域名按域名直接匹配 DIRECT，IP 段只做直接连 IP 的兜底。</li>
+<li><strong>DNS 保持 fake-ip + DoH 走代理。</strong>不要切 redir-host 配国内明文 DNS——国内解析会走本地运营商，等于泄漏。规则集地址只有一个入口，单点故障时本地缓存照常工作，只是更新变旧，不断网；备用地址（jsdelivr 镜像，内容滞后约 12 小时）等主地址真出问题再换。</li>
+<li><strong>广告拦截别急着加。</strong>几十万行的拦截列表会拖慢手机上的规则匹配，误杀还会导致应用打不开；先保证分流正确，再考虑要不要加轻量列表。</li>
+<li><strong>AI 组测速用通用地址，不用 AI 服务本身。</strong>健康检查测的是线路通不通；短间隔反复打 AI 服务站容易被限流误判，导致分组在好线路之间乱跳。</li>
+<li><strong>金融组不用拆。</strong>银行、证券、支付、加密货币共用同一批 ISP 出口时，拆成几组只是多几个要管的组，出口和风控没有任何变化。</li>
+</ul>
 <p class="tip"><strong>注意：</strong>改完订阅设置要按提示重启面板才生效；Clash 导不进去先回头查 <code>subClashEnable</code> 开没开，别急着重装客户端。</p>
 </section>
 
@@ -342,8 +361,8 @@ ufw status</pre></div></div>
 </ul>
 <h3>5. 分流兜底</h3>
 <ul>
-<li>最后一条 MATCH（电脑）/ FINAL（手机）指向代理组，国外流量没有路能落到 DIRECT。</li>
-<li>国内直连靠 GEOIP CN 规则，这条不能删，删了国内流量会改走代理。</li>
+<li>最后一条 MATCH（电脑）/ FINAL（手机）指向 AI 组，国外流量没有路能落到 DIRECT。</li>
+<li>国内直连按域名直接匹配 DIRECT，GEOIP,CN 只做兜底：DNS 是 fake-ip 模式时，域名解析结果是假 IP，基于真实 IP 段核验的子规则恒不命中，国内流量会漏到代理。不要拿 IP 核验当国内直连的关口。</li>
 <li>新装 App 后看客户端连接日志，域名走了哪个出站一目了然，发现直连国外的补规则。</li>
 </ul>
 <p class="tip"><strong>注意：</strong>五项逐项验完才算数，任何一项没实测过，就当它还没防住，不要凭「配置写了」下结论。</p>
@@ -420,7 +439,7 @@ ufw status</pre></div></div>
 <li>每月复查一次出口质量：<a href="https://ping0.cc" target="_blank" rel="noopener">Ping0.cc</a> 和 <a href="https://ippure.com" target="_blank" rel="noopener">IPPure</a> 看纯净度和风险分有没有变差，AI 线再打开 <a href="https://ip.net.coffee/claude/" target="_blank" rel="noopener">ip.net.coffee/claude/</a> 确认还能正常访问。分数明显变差就换 IP，别等账号出问题。</li>
 <li>想自动监控的，用现成的状态监控工具定时探端口，连续多次不通再通知，避免误报。</li>
 <li>VPS、ISP、证书都设到期前提醒（提前 2 天左右），续不续费自己决定，别靠商家默认的自动续费。</li>
-<li>备份线要不同 IP、最好不同商家，同 IP 的备份等于没备份。备份线放 fallback 组探活，检查间隔 ≥ 300 秒（和第 7 步 AI 组的 60 秒不是一回事）；每月手动切过去用 10–15 分钟，每季度重启一次备用 VPS，确认跳跃转发和防火墙规则重启后还在——备份失效最常见的原因就是重启丢规则。证书靠 ACME 自动续。</li>
+<li>备份线要不同 IP、最好不同商家，同 IP 的备份等于没备份。备份线放 fallback 组探活，检查间隔 ≥ 300 秒（和第 7 步 AI 组的 30 秒不是一回事）；每月手动切过去用 10–15 分钟，每季度重启一次备用 VPS，确认跳跃转发和防火墙规则重启后还在——备份失效最常见的原因就是重启丢规则。证书靠 ACME 自动续。</li>
 </ul>
 <h3>验收（六条全过才算好）</h3>
 <ul class="check">
@@ -442,6 +461,7 @@ ufw status</pre></div></div>
 <tr><td><a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks</a> 显示真实 IP</td><td>WebRTC 没进隧道或规则缺失</td><td>按第 8 步逐层查：全局路由 → STUN 规则 → 浏览器</td></tr>
 <tr><td>AI 平台提示异常</td><td>出口 IP 变了，或误走直出</td><td>先查当前出口，再看日志命中规则，期间别频繁切线</td></tr>
 <tr><td>更新订阅后节点没变</td><td>面板没保存，或订阅 ID 被重置、旧链接已失效</td><td>确认面板已保存且入站启用，再手动更新；不行就复制最新链接重导</td></tr>
+<tr><td>改了节点名，分组里选不到了</td><td>客户端已存的分组选择按节点名引用，改名后旧名字对不上</td><td>改名前先想好；改完进各组逐个重选，别只刷新订阅</td></tr>
 </table>
 <p class="tip"><strong>注意：</strong>排错一次只改一处、改完立刻测，几处一起改，出问题时分不清是哪一处坏的。</p>
 </section>
