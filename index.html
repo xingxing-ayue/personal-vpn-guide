@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="自己搭个人 VPN 的完整步骤：买 VPS、买住宅 ISP、装 3x-ui、配 Hysteria2 与 VLESS Reality、链式出口、面板导出订阅、防泄漏、客户端使用。">
+<meta name="description" content="自己搭个人 VPN 的完整步骤：买 VPS、买住宅 ISP、装 3x-ui、配 Hysteria2、VLESS Reality 与 VLESS XHTTP、链式出口、面板导出订阅、防泄漏、客户端使用。">
 <meta property="og:type" content="article">
 <meta property="og:locale" content="zh_CN">
 <meta property="og:title" content="个人 VPN 完整方案：从买 VPS 到手机能用">
@@ -147,22 +147,16 @@ footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line)}
 <h3>1. 连接</h3>
 <ol>
 <li>FinalShell 新建 SSH 连接：主机填 VPS 的 IP，用户名 <code>root</code>，密码用商家给的。<strong>端口以商家给的为准，不要想当然填 22。</strong>连不上先核对 IP 和端口。</li>
-<li>连上后改掉初始密码，改用密钥登录：本地生成密钥对，公钥放进服务器 <code>/root/.ssh/authorized_keys</code>，私钥只留本地。连得上但密钥被拒，就是这份文件里没有配对的公钥。</li>
+<li>连上后改掉初始密码，再改用密钥登录：本地生成密钥对，公钥放进服务器 <code>/root/.ssh/authorized_keys</code>，私钥只保存在本地并设口令保护。用新开的会话验证密钥能正常登录后，在 <code>sshd_config</code> 里关闭密码认证（<code>PasswordAuthentication no</code>），这是 SSH 加固的通行做法——密码认证长期暴露在公网上会被持续爆破，密钥认证没有这个面。万一密钥丢失，靠 VPS 商家控制台的网页终端 / 救援模式重进系统，不要为此长期保留密码登录。连得上但密钥被拒，一般是这份文件里没有配对的公钥，或文件权限不对（<code>.ssh</code> 目录 700、<code>authorized_keys</code> 600）。改 SSH 配置前先用 <code>sshd -t</code> 校验语法，并保留当前会话不要关，确认新会话能进再收尾。</li>
 </ol>
 <h3>2. 系统打底</h3>
 <div class="codecard"><div class="codehead"><span>在服务器终端执行</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>apt update &amp;&amp; apt upgrade -y
 ufw default deny incoming
 ufw allow &lt;SSH端口&gt;/tcp
 ufw enable
-# 先查 BBR 有没有生效：两行都要是 bbr / fq
-sysctl net.ipv4.tcp_congestion_control net.core.default_qdisc
-# 没开就写进去再加载
-printf 'net.ipv4.tcp_congestion_control=bbr\nnet.core.default_qdisc=fq\n' &gt; /etc/sysctl.d/99-bbr.conf
-sysctl --system
-# UDP 缓冲：上限 32MB，默认 4MB（1GB 左右的小机器默认不要给太大，防 OOM）
-printf 'net.core.rmem_max=33554432\nnet.core.wmem_max=33554432\nnet.core.rmem_default=4194304\nnet.core.wmem_default=4194304\nnet.core.netdev_max_backlog=16384\nnet.ipv4.tcp_rmem=4096 131072 33554432\nnet.ipv4.tcp_wmem=4096 16384 33554432\n' &gt; /etc/sysctl.d/99-buffers.conf
+printf 'net.core.rmem_max=16777216\nnet.core.wmem_max=16777216\n' &gt; /etc/sysctl.d/99-hysteria.conf
 sysctl --system</pre></div></div>
-<p>防火墙默认拒绝入站，只放行用到的端口。每加一个服务就回来补一条放行；商家有云防火墙/安全组的，同步放行，只开 ufw 不开安全组照样不通。BBR 加 fq 是 Hy2 的标配，先查再配。缓冲上限给 32MB 是给 Hy2 的 UDP 留的，默认只给 4MB：上限是天花板，默认是每条连接起步实际占的量，小内存机器默认给大了容易 OOM。改完已有连接不生效，要重连才用新值。</p>
+<p>防火墙默认拒绝入站，只放行用到的端口。每加一个服务就回来补一条放行；商家有云防火墙/安全组的，同步放行，只开 ufw 不开安全组照样不通。最后一行是给 Hysteria2 留 UDP 缓冲，官方建议值 16MB。</p>
 <h3>3. 装面板并加固</h3>
 <p>运行官方仓库 README 里的安装命令，就是用 curl 拉官方 <code>install.sh</code> 一行装好（不要用二手博客的旧链接）。支持 Ubuntu、Debian 等主流系统，配置默认存 SQLite 数据库，也就是后面要备份的 <code>x-ui.db</code>。装完终端会打印随机生成的用户名、密码和访问路径，先存进密码管理器；忘了或要改，在服务器终端运行 <code>x-ui</code> 命令能看设置、重置账号。装完立刻做完这六项再往下走：</p>
 <ul class="check">
@@ -172,6 +166,8 @@ sysctl --system</pre></div></div>
 <li>改掉初始用户名和密码，密码存密码管理器</li>
 <li>能限来源就只放行常用 IP 访问面板口</li>
 <li>订阅端口和面板端口是两个口，别混，两个都要放行</li>
+<li>SSH 改密钥登录并关闭密码认证（先验证密钥能登录再关，理由见上面连接一节）</li>
+<li>分清三个 DNS 层面，别混着配：系统 DNS 是服务器操作系统自己解析域名用的；Xray 内置 DNS 决定经 Xray 的流量按什么规则解析、走哪个出站；客户端 DNS 是第 8 步的事。三者互相独立，改了一处不等于另外两处也改了。Xray 内置 DNS 支持 DoH（地址形如 <code>https://1.1.1.1/dns-query</code>），需要加密解析时在面板的 Xray DNS 设置里按官方文档填，不要把 DoH 地址填进系统的 <code>resolv.conf</code></li>
 </ul>
 <h3>4. 备份规矩</h3>
 <p>3x-ui 的全部配置在数据库文件 <code>x-ui.db</code> 里。以后每次大改前先复制一份带日期的副本。规矩一条：先备份，再改，一次只改一处，改完测通再改下一处。</p>
@@ -184,7 +180,7 @@ sysctl --system</pre></div></div>
 <section id="s4">
 <h2>第四步 · 建入站，理清出站和路由</h2>
 <p>三个词：<strong>入站</strong>是客户端进来的门（协议 + 端口 + 钥匙）；<strong>出站</strong>是流量出去的路，<code>direct</code> 是 VPS 直出（露机房 IP），<code>isp-xxx</code> 是转给 ISP 出口（露住宅 IP），<code>block</code> 是掐掉；<strong>路由</strong>是规则，决定哪种流量走哪个出站。三样都在面板里配。</p>
-<p>分流原则，全篇就这一条：AI / Meta / 金融走 ISP 出口，视频和一般国外流量走 VPS 直出，国内流量直连。第 6、7 步的配置都是为了落实它。</p>
+<p>出站怎么分工取决于使用目标，没有唯一写法。一种常见分工是：对出口 IP 敏感的流量走 ISP 出口，大流量走 VPS 直出，本地流量直连。下文的路由示例按这种分工写；采用其他分工时，方法相同，只需调整规则指向的出站。</p>
 <p>入站布局（示例）：</p>
 <table>
 <tr><th>入站</th><th>协议 / 端口</th><th>用途</th><th>出口</th></tr>
@@ -192,8 +188,9 @@ sysctl --system</pre></div></div>
 <tr><td>Hy2 备线</td><td>Hysteria2 UDP 47920</td><td>443 被干扰时用</td><td>ISP</td></tr>
 <tr><td>VLESS 链式</td><td>VLESS + Reality TCP 443</td><td>UDP 被掐时的备线</td><td>ISP</td></tr>
 <tr><td>直出线</td><td>Hysteria2 UDP 47921</td><td>视频 / 一般流量</td><td>直出</td></tr>
+<tr><td>XHTTP 示例线</td><td>VLESS + XHTTP + TLS TCP 8443</td><td>多一种 TCP 传输选择，适合只放行 HTTP / HTTPS 类流量的网络</td><td>按路由规则定，与其他入站相同</td></tr>
 </table>
-<p>三条 ISP 线共用同一个出口 IP，是故意的：切线不换 IP，平台看到的始终是同一个人。</p>
+<p>同一个出站可以被多条入站共用：多条入站写同一条路由、指向同一个出站时，从哪条线进来，出口 IP 都相同。是否共用、共用哪个出站，按自己的分流目标决定。</p>
 <p>建入站的动作（第 5 步填具体参数）：面板 → 入站列表 → 添加入站，填备注、协议、端口；添加客户端生成 UUID；开嗅探（HTTP/TLS/QUIC，Route-Only 开，去掉 FakeDNS）；保存后回 ufw 放行该端口。节点在订阅里显示的名字是「入站备注 + 客户端名」拼的，备注起清楚点，引用时原样写。</p>
 <p class="tip"><strong>注意：</strong>每建一个入站就立刻回 ufw 和安全组放行它的端口，漏放行是「面板里看着正常、客户端死活连不上」最常见的原因。</p>
 </section>
@@ -201,7 +198,7 @@ sysctl --system</pre></div></div>
 <!-- 5 -->
 <section id="s5">
 <h2>第五步 · 配协议和端口</h2>
-<p>协议就两个主力：<strong>Hysteria2</strong>（UDP，快，抗丢包）当主力；<strong>VLESS + Reality</strong>（TCP，伪装强）当备线，UDP 被掐时靠它。Shadowsocks 特征明显，不当主力。测 Reality 用 Xray 系客户端，不要用 sing-box，有版本兼容坑。</p>
+<p>这一节讲三种常见组合的协议原理和配置要点，选用哪种、部署几条，取决于所在网络对 UDP / TCP 的限制和对速度的要求：<strong>Hysteria2</strong> 基于 QUIC（UDP），速度和抗丢包表现好；<strong>VLESS + Reality</strong> 走 TCP，靠借用真实站点的 TLS 握手做伪装；<strong>VLESS + XHTTP + TLS</strong> 同样走 TCP，传输层把数据拆成 HTTP 请求发送。Shadowsocks 协议较老、特征相对明显，一般不作为新部署的首选。Reality 和 XHTTP 都是 Xray 的功能，服务端和客户端都应使用 Xray 系实现，并保持版本较新，跨实现混用容易出现兼容问题。</p>
 <h3>端口</h3>
 <p>443 是默认首选：它是 HTTPS 标准口，多数网络只放行 80/443 出站，流量混在里面不显眼。但只开一个口，单口被限速或封锁就全断，所以要开一组。TCP 443 和 UDP 443 是两扇门，互不冲突：TCP 给 Reality，UDP 给 Hy2（QUIC/HTTP/3 用的就是 UDP 443）。</p>
 <table>
@@ -211,7 +208,7 @@ sysctl --system</pre></div></div>
 <tr><td>UDP 47920</td><td>Hy2 备线（B 道监听口）</td><td>必须在跳跃段之外</td></tr>
 <tr><td>UDP 20000–30000</td><td>端口跳跃段</td><td>本身不监听，靠转发到 47920，见下文</td></tr>
 <tr><td>UDP 47921</td><td>直出线</td><td>高位口随便选</td></tr>
-<tr><td>8443</td><td>备用口</td><td>443 被占或多开一条线时用，伪装不如 443</td></tr>
+<tr><td>TCP 8443</td><td>VLESS + XHTTP + TLS 示例</td><td>HTTPS 的常用备用口，443 被占用或需要多开一条 TCP 线时可用；多数网络同样放行</td></tr>
 <tr><td>TCP 80</td><td>申请证书验证</td><td>临时开，签完可关；用 DNS 验证申请则不用开</td></tr>
 </table>
 <ul>
@@ -237,10 +234,32 @@ ufw allow 443/udp
 ufw allow 47920/udp
 ufw allow 20000:30000/udp</pre></div></div>
 <p class="small">ufw 用户把转发规则写进 /etc/ufw/before.rules 的 *nat 段，不要装 iptables-persistent，和 ufw 冲突。云安全组同步放行 20000:30000/udp。Clash/Mihomo 客户端对应写 <code>ports: 20000-30000</code>、<code>hop-interval: 30</code>（可调 5–10）；小火箭导入链接要带 <code>mport=20000-30000</code>。排错先关跳跃直连 47920，能通再开；重启后用 <code>iptables -t nat -L PREROUTING -n -v</code> 看计数确认转发还在。跳跃治不了整个 UDP 被掐，那时切 VLESS 线。</p>
+<h3>VLESS + XHTTP + TLS：协议与配置</h3>
+<p><strong>定义。</strong>XHTTP 是 Xray 的一种传输层（transport），由早期的 SplitHTTP 演进而来，在配置里与 VLESS 协议、TLS 安全层组合使用，写作「VLESS + XHTTP + TLS」。它与 Raw（原 TCP）、WebSocket、gRPC 等传输层的区别在数据组织方式：不维持单条长连接承载全部数据，而是把上行和下行数据拆分成一系列 HTTP 请求与响应发送，上行、下行可以使用不同的请求完成。这也是它名称中「HTTP」的来源——从网络上看，它的流量形态就是普通的 HTTPS 请求。</p>
+<p><strong>设计特点。</strong></p>
+<ul>
+<li><strong>基于 TCP 与 TLS。</strong>它运行在 TCP 之上并由 TLS 加密，因此在只放行 TCP、或对 UDP 限速 / 阻断的网络环境中，仍具备建立连接的条件；基于 UDP 的传输（如 Hysteria2）在这种环境中无法工作。这是传输层选型时的基本判断依据：先看目标网络放行什么，再选传输。</li>
+<li><strong>分包与填充（padding）。</strong>XHTTP 把数据切成大小不一的 HTTP 数据块发送，并可通过填充参数（如示例 <code>100-1000</code>，表示每个数据块随机附加 100–1000 字节）在一定范围内随机化包长。其作用是让包长分布不呈现固定规律，降低仅凭包长与时序特征做流量分类的准确性。取值按官方文档给出的范围填写即可。</li>
+<li><strong>传输模式（mode）。</strong>XHTTP 提供 <code>auto</code>、<code>packet-up</code>、<code>stream-up</code>、<code>stream-one</code> 等模式，区别在上行数据用分包请求还是流式请求承载。<code>auto</code> 由客户端根据服务端能力自动协商，一般保持 <code>auto</code>；只有明确知道两端实现与网络条件时，才手动指定单一模式。</li>
+<li><strong>与 Mux 不兼容。</strong>Mux 是把多条逻辑连接复用到一条底层连接上的机制；XHTTP 自身的分包方式与 Mux 的工作方式冲突，官方文档明确两者不要同时开启。配 XHTTP 入站时保持 Mux 关闭。</li>
+<li><strong>可经 CDN 转发。</strong>因为承载形式是标准 HTTP 请求，XHTTP 可以经支持相应转发方式的 CDN 中转（端口仍受 CDN 官方名单限制，见上文端口一节）；直连使用同样成立，是否中转取决于线路需要，与协议本身无关。</li>
+</ul>
+<p><strong>与另外两种组合的对比：</strong></p>
+<table>
+<tr><th>项</th><th>Hysteria2</th><th>VLESS + Reality</th><th>VLESS + XHTTP + TLS</th></tr>
+<tr><td>承载</td><td>UDP（QUIC）</td><td>TCP</td><td>TCP（HTTP 请求 / 响应）</td></tr>
+<tr><td>伪装方式</td><td>表现为 HTTP/3 网站流量</td><td>借用真实站点的 TLS 握手，表现为访问该站点</td><td>不指向某个具体站点，表现为一般的 HTTPS 网页流量，靠分包与填充弱化特征</td></tr>
+<tr><td>证书</td><td>需要自己的证书</td><td>不需要自己的证书，使用目标站点的握手</td><td>需要自己的证书（域名证书或 IP 证书），且 SNI 须与证书一致</td></tr>
+<tr><td>性能特点</td><td>吞吐与延迟表现最好，抗丢包强</td><td>居中</td><td>分包与填充带来额外开销，吞吐与延迟一般弱于前两者</td></tr>
+<tr><td>主要限制</td><td>UDP 被限速或阻断时不可用</td><td>目标站点须满足 TLS 1.3、H2、不跳转等条件，选错会导致握手失败</td><td>性能开销较大；证书与 SNI 配置错误时连接失败或触发客户端警告</td></tr>
+<tr><td>典型适用</td><td>UDP 可用的一般网络</td><td>需要 TCP 且希望借用真实握手伪装时</td><td>只放行 HTTP / HTTPS 类流量、或需要经 CDN 转发的网络</td></tr>
+</table>
+<p><strong>在 3x-ui 里建这条入站（均为示例值）。</strong>协议选 VLESS，传输选 XHTTP，安全选 TLS，端口示例 TCP 8443；路径 <code>path</code> 填一个自定义路径（如 <code>/xhttp</code>，实际部署时自行更换，不要用公开示例值）；模式 <code>mode</code> 选 <code>auto</code>；填充按上文示例填 <code>100-1000</code>；ALPN 填 <code>h2,http/1.1</code>；Mux 保持关闭。其余字段（客户端 UUID、嗅探等）与其它 VLESS 入站的建法相同。建完按第 5 步防火墙清单放行对应 TCP 端口。</p>
+<div class="note"><strong>证书与 SNI 的关系（TLS 通用原理）。</strong>TLS 握手时，客户端用 SNI 表明要验证的证书名称，并核对服务端返回的证书是否签给该名称。因此 TLS 设置里的 <code>serverName</code> 必须与证书实际签发的名称一致：域名证书填域名，IP 证书填 IP。留空或填错时，生成的分享链接中会缺少或带错 <code>sni</code> 参数，客户端要么连接失败，要么提示证书不受信任。部分客户端提供「允许不安全 / allowInsecure」选项，开启后跳过证书验证——这会使 TLS 失去身份认证作用，中间人可以冒充服务端，不能作为配置错误的解决办法。正确处理是修正 <code>serverName</code> 与证书，使两者对上，并保持客户端的证书验证开启。</div>
+<p class="tip"><strong>注意：</strong>用普通浏览器访问 XHTTP 的路径得不到网页内容、甚至返回 404，是预期行为，不能据此判断入站故障；是否可用以 Xray 系客户端能否建立连接并通过流量为准。</p>
 <h3>其余参数</h3>
 <ul>
 <li><strong>拥塞控制选 BBR</strong>：两边都不填带宽即可。「开了 Brutal 又把带宽填 0」等于没开，实际跑的是 BBR，别留这种模糊状态。丢包长期 &gt;5% 再用 Brutal：先实测速度，客户端和服务器都填实测值的约 80%。</li>
-<li><strong>速度上不去先分段测</strong>：先在服务器上测它到公网的上行，再在客户端上测它到服务器的上行。服务器侧快、客户端侧慢，瓶颈在客户端到服务器这一段，换拥塞算法、加 Brutal 都补不上物理上限；两边都慢，再查服务器和线路。</li>
 <li>QUIC 参数保持官方默认（连接窗口 20MB / 流窗口 8MB、keepAlive 10 秒、maxIdleTimeout 30 秒、udpIdleTimeout 60 秒），不懂不要改。版本底线：Hy2 ≥ 2.9.2，Xray 和 3x-ui 保持较新版本。</li>
 <li><strong>TLS 用自己的域名</strong> + Let's Encrypt 证书，SNI 填自己的域名，不要自签、不要借别人的 SNI，客户端不要开 <code>insecure=1</code>。开 Reject unknown SNI，ALPN 保持 <code>h3</code>。Hy2 的域名在 Cloudflare 用灰云（仅 DNS）。</li>
 <li>ECH 和新混淆 Gecko 都没有足够证据证明在 3x-ui/Xray 和小火箭上真生效，先不上。</li>
@@ -253,6 +272,7 @@ ufw allow 443/udp
 ufw allow 47920/udp
 ufw allow 20000:30000/udp
 ufw allow 47921/udp
+ufw allow 8443/tcp
 ufw allow &lt;面板口&gt;/tcp
 ufw allow &lt;订阅口&gt;/tcp
 ufw status</pre></div></div>
@@ -277,7 +297,7 @@ ufw status</pre></div></div>
 <tr><td>其余入站（直出线）</td><td>direct</td><td>视频和一般流量不耗 ISP</td></tr>
 <tr><td>全部</td><td>block</td><td>拦 10/8、172.16/12、192.168/16、127/8 私网段</td></tr>
 </table>
-<div class="note"><strong>AI 线路不许有 direct 回落。</strong>ISP 挂了就应该报错断掉，不能悄悄改走机房 IP。另注意：域名规则只能覆盖已知域名，新域名、子域名、App 内直连会走兜底，发现没进 AI 组就补一条规则，并看客户端日志确认命中。</div>
+<div class="note"><strong>出站故障时的行为要显式设计。</strong>某个出站不可用时，流量如何处理取决于路由与默认出站的配置，不会自动按人的意图切换。对「只能经指定出站、绝不能经其它出站」的流量，通行做法是为其单独写规则指向该出站，并把未命中与故障情形的去向明确配成 <code>block</code> 或其它预期结果，再通过停用该出站实测一次，确认行为与设计一致。另注意：域名规则只能覆盖已写出的域名，未覆盖的域名会落到后面的规则或默认出站，需结合客户端日志核对命中情况并按需补规则。</div>
 <p><strong>验证</strong>：连 Hy2 主力查 IP，应是 ISP 出口 IP；连直出线查，应是 VPS 机房 IP。查法：浏览器打开 <a href="https://api.ipify.org" target="_blank" rel="noopener">api.ipify.org</a>（终端里 <code>curl https://api.ipify.org</code> 一样，加 <code>?format=json</code> 返回 JSON），页面显示的就是当前出口 IP；AI 线再打开 <a href="https://ip.net.coffee/claude/" target="_blank" rel="noopener">ip.net.coffee/claude/</a>，确认这个 IP 能正常访问 Claude。两条结果不同且各对才算配好。改任何路由后都重查一遍。</p>
 <p class="tip"><strong>注意：</strong>路由规则顺序错了等于没配——具体规则必须排在默认规则前面，出站名和规则里写的名字要一字不差，对不上就静默走默认出站。</p>
 </section>
@@ -307,27 +327,16 @@ ufw status</pre></div></div>
 <li>订阅链接等于密码：不外发，截图先打码。怀疑泄露就在面板重置该客户端的订阅 ID，旧链接立即作废。</li>
 </ul>
 <p><strong>改配置不用换链接。</strong>改入站、加删节点、改路由、换 ISP 出口，改完在客户端点一次「更新订阅」就行。只有三种情况要重新导入：重置了订阅 ID、改了订阅端口或路径、换了服务器（IP/域名变了）。</p>
-<h3>Clash 分组（导进来之后在客户端里搭）</h3>
+<h3>Clash 代理组与兜底规则（通用概念）</h3>
+<p>代理组（proxy-group）是 Mihomo / Clash 的基本概念：把若干节点或子组放进一个组，规则指向组而不是单个节点，切换与故障处理都在组内完成。三种常用类型：</p>
 <table>
-<tr><th>组</th><th>成员</th><th>类型</th></tr>
-<tr><td>AI</td><td>ISP 线路（Hy2 → VLESS，同出口）</td><td>fallback，健康检查 https://www.gstatic.com/generate_204，间隔 30 秒；主线挂了自动切，恢复切回，不换出口 IP</td></tr>
-<tr><td>FINANCE</td><td>同 AI 的 ISP 线路</td><td>手动 select；交易期间不自动切换，无回落走 REJECT</td></tr>
-<tr><td>STREAM</td><td>只走 ISP 线路</td><td>手动 select；流媒体不走机房 IP</td></tr>
-<tr><td>VIDEO</td><td>VPS 直出优先，ISP 线路备用</td><td>手动 select；大流量不耗 ISP</td></tr>
-<tr><td>PROXY</td><td>通用海外代理，VPS 直出优先，ISP 线路备用</td><td>手动 select</td></tr>
+<tr><th>类型</th><th>行为</th><th>说明</th></tr>
+<tr><td><code>select</code></td><td>手动选定组内一个成员，固定使用</td><td>行为最可预期；成员故障时不会自动切换，需手动处理</td></tr>
+<tr><td><code>fallback</code></td><td>按成员顺序做健康检查，用第一个可用的；当前成员失效时顺延到下一个，恢复后回到前面的成员</td><td>健康检查地址与间隔是可配参数，常用检查地址为 <code>https://www.gstatic.com/generate_204</code>；间隔越短发现故障越快，探测流量也越多，按需要取值</td></tr>
+<tr><td><code>url-test</code></td><td>定期测速，自动选用延迟最低的成员</td><td>适合只关心速度的场景；出口会在成员间变化，对出口 IP 敏感的流量不要用这种组</td></tr>
 </table>
-<p><strong>兜底：</strong>最后一条 MATCH（电脑）/ FINAL（手机）指向 AI 组，未匹配流量走 ISP 出口，不回落直出。<strong>规则只引用组名，不直接引用节点名</strong>——换 VPS 或 ISP 时只改分组里的节点，规则一行不用动；换 VPS 还要改规则里本机 IP 的那条 DIRECT 规则。节点名不要随意改，客户端已存的分组选择按名字引用，改名后要逐组重选，光刷新订阅修不好。</p>
-<p class="small">AI 组只放 ISP 线路。规则要收全 Meta 系（facebook、instagram、whatsapp、messenger、threads、meta、oculus 及 fburl.com、fb.gg、oculuscdn.com、oculusvr.com、llama.com、workplace.com）和 Gmail（gmail.com、googlemail.com）。小火箭没有自动 fallback，用手动 select，见第 9 步。</p>
-<h3>分流规则怎么写</h3>
-<ul>
-<li><strong>顺序即优先级，先命中先生效。</strong>子域名规则永远写在父域名规则之前：例如 accounts.google.com 的 AI 规则写在 google.com 的 PROXY 规则之后，就永远命中不了，等于没写。改完规则要逐条自查有没有这种死规则。</li>
-<li><strong>规则集先拉下来逐条对。</strong>引用远程规则集时，里面的域名也要看：规则集在前、显式规则在后，显式规则会被规则集抢先命中。只看规则集的名字不看内容，等于没审。</li>
-<li><strong>fake-ip 下不用 IP 核验当关口。</strong>DNS 是 fake-ip 模式时，域名解析结果是假 IP，基于真实 IP 段核验的子规则恒不命中；国内域名按域名直接匹配 DIRECT，IP 段只做直接连 IP 的兜底。</li>
-<li><strong>DNS 保持 fake-ip + DoH 走代理。</strong>不要切 redir-host 配国内明文 DNS——国内解析会走本地运营商，等于泄漏。规则集地址只有一个入口，单点故障时本地缓存照常工作，只是更新变旧，不断网；备用地址（jsdelivr 镜像，内容滞后约 12 小时）等主地址真出问题再换。</li>
-<li><strong>广告拦截别急着加。</strong>几十万行的拦截列表会拖慢手机上的规则匹配，误杀还会导致应用打不开；先保证分流正确，再考虑要不要加轻量列表。</li>
-<li><strong>AI 组测速用通用地址，不用 AI 服务本身。</strong>健康检查测的是线路通不通；短间隔反复打 AI 服务站容易被限流误判，导致分组在好线路之间乱跳。</li>
-<li><strong>金融组不用拆。</strong>银行、证券、支付、加密货币共用同一批 ISP 出口时，拆成几组只是多几个要管的组，出口和风控没有任何变化。</li>
-</ul>
+<p>分组方式本身没有标准答案：可以按用途分（如把某类站点单独成组、指向指定出站的节点），也可以只设一个总组。需要经指定出站的流量，就把对应域名规则指向只含该出站节点的组；成员构成决定出口，配完用日志核对命中。</p>
+<p><strong>兜底规则（MATCH / FINAL）。</strong>规则自上而下匹配，最后一条 <code>MATCH</code>（Clash）/ <code>FINAL</code>（Shadowrocket）接住所有未被前面规则命中的流量，它的指向就是未匹配流量的最终去向，必须显式决定，不能留默认不管。常见取值与后果：指向某个代理组，未匹配流量经该组出站；指向 <code>DIRECT</code>，未匹配流量从本地网络直接出站；指向 <code>REJECT</code>，未匹配流量直接断开。选哪种取决于分流目标——例如希望未匹配的境外流量也不直连，就不要指向 <code>DIRECT</code>。指向代理组时还要看清组内成员：兜底流量会经组内当前选中的节点出站。Shadowrocket 没有 <code>fallback</code> 类型的自动故障切换，组内切换为手动操作，见第 9 步。</p>
 <p class="tip"><strong>注意：</strong>改完订阅设置要按提示重启面板才生效；Clash 导不进去先回头查 <code>subClashEnable</code> 开没开，别急着重装客户端。</p>
 </section>
 
@@ -344,7 +353,7 @@ ufw status</pre></div></div>
 <h3>2. WebRTC</h3>
 <ul>
 <li>客户端开「包括所有网络 / 全局路由」，让 WebRTC 流量也进隧道。</li>
-<li>STUN 域名和端口 3478 / 5349 / 19302 全部走 AI 组，不许直连。</li>
+<li>STUN 域名和端口 3478 / 5349 / 19302 的流量应指向代理出站，不得直连——STUN 正是 WebRTC 用来探测公网地址的通道，让它直连等于主动把真实公网 IP 送出去。</li>
 <li>iPhone 上新版 Safari 的 mDNS 混淆是默认行为，但只藏本地 IP，公网 IP 仍靠隧道和规则。</li>
 <li>验：打开 <a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks.com/webrtc</a>，公网 IP 一栏为空或只显示代理出口 IP，出现真实 IP 就是漏了。也可以用 <a href="https://ipleak.net" target="_blank" rel="noopener">ipleak.net</a>，同一页同时看 IPv4、IPv6、DNS 和 WebRTC 四项。</li>
 </ul>
@@ -361,9 +370,9 @@ ufw status</pre></div></div>
 </ul>
 <h3>5. 分流兜底</h3>
 <ul>
-<li>最后一条 MATCH（电脑）/ FINAL（手机）指向 AI 组，国外流量没有路能落到 DIRECT。</li>
-<li>国内直连按域名直接匹配 DIRECT，GEOIP,CN 只做兜底：DNS 是 fake-ip 模式时，域名解析结果是假 IP，基于真实 IP 段核验的子规则恒不命中，国内流量会漏到代理。不要拿 IP 核验当国内直连的关口。</li>
-<li>新装 App 后看客户端连接日志，域名走了哪个出站一目了然，发现直连国外的补规则。</li>
+<li>兜底规则决定未被任何规则命中的流量去哪（原理见第 7 步）：指向代理组、<code>DIRECT</code> 与 <code>REJECT</code> 的后果各不相同。从防泄漏角度核对的要点是：未匹配的境外流量不应在未经确认的情况下落到 <code>DIRECT</code>，否则这部分流量会暴露本地 IP；指向代理组时，确认组内成员的出站符合预期。</li>
+<li>国内直连靠 GEOIP CN 一类规则实现，需要本地直连的部署不要删这类规则，删了本地流量会改走代理。</li>
+<li>新装 App 后看客户端连接日志，域名走了哪个出站一目了然，发现走向与设计不符的补规则或调整兜底指向。</li>
 </ul>
 <p class="tip"><strong>注意：</strong>五项逐项验完才算数，任何一项没实测过，就当它还没防住，不要凭「配置写了」下结论。</p>
 </section>
@@ -378,7 +387,7 @@ ufw status</pre></div></div>
 <li>面板里复制该客户端的 SUB 链接（或扫二维码）。</li>
 <li>小火箭右上角 + → Subscribe → 粘贴 → 完成，节点出现即导入成功。</li>
 <li>全局路由选「配置」，打开「包括所有网络」。</li>
-<li>日常选 Hy2 ISP 线；它挂了手动切 VLESS ISP 线，出口 IP 不变。小火箭没有自动 fallback。</li>
+<li>在节点列表里选定要用的节点；需要更换线路时手动切换——小火箭没有 <code>fallback</code> 类型的自动故障切换（概念见第 7 步）。多条节点若指向同一出站，切换节点不改变出口 IP。</li>
 <li>连接后打开 <a href="https://api.ipify.org" target="_blank" rel="noopener">api.ipify.org</a> 查出口 IP，再到 <a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks.com/webrtc</a> 验一次 WebRTC。以后更新节点在订阅上点更新，不用重导。</li>
 </ol>
 <h3>Clash Verge Rev · 电脑 · CLASH</h3>
@@ -386,13 +395,13 @@ ufw status</pre></div></div>
 <ol>
 <li>「订阅」页粘贴 CLASH 链接导入并选中。</li>
 <li>确认 TUN 已开，分组和 DNS 参数按第 7、8 步。</li>
-<li>「代理」页确认 AI 组当前是 Hy2 ISP 线，浏览器打开 <a href="https://api.ipify.org" target="_blank" rel="noopener">api.ipify.org</a> 查出口 IP，再到 <a href="https://dnsleaktest.com" target="_blank" rel="noopener">dnsleaktest.com</a> 查 DNS 泄漏。AI 组会自动故障切换，状态不对先看日志命中了哪条规则。</li>
+<li>「代理」页确认各代理组选中的成员与预期一致，浏览器打开 <a href="https://api.ipify.org" target="_blank" rel="noopener">api.ipify.org</a> 查出口 IP，再到 <a href="https://dnsleaktest.com" target="_blank" rel="noopener">dnsleaktest.com</a> 查 DNS 泄漏。用了 <code>fallback</code> 组的会自动故障切换；走向不对先看日志命中了哪条规则。</li>
 </ol>
 <h3>FlClash · 安卓和电脑 · CLASH</h3>
 <p>开源无广告，Mihomo 内核，安卓、Windows、macOS、Linux 一套界面，仓库 <a href="https://github.com/chen08209/FlClash" target="_blank" rel="noopener">chen08209/FlClash</a>，只从它的 Releases 下载。</p>
 <ol>
 <li>配置页 → 新建配置 → 从 URL 导入 → 粘贴 CLASH 链接 → 启用。</li>
-<li>代理页确认 AI 组、PROXY 组都在，选好线路；需要全局接管时开 TUN / 系统代理。</li>
+<li>代理页确认配置里的各代理组都在，选好线路；需要全局接管时开 TUN / 系统代理。</li>
 <li>连接后打开 <a href="https://api.ipify.org" target="_blank" rel="noopener">api.ipify.org</a> 查出口 IP，安卓上再到 <a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks.com/webrtc</a> 验一次 WebRTC。</li>
 </ol>
 <h3>Clash Meta for Android · 安卓 · CLASH</h3>
@@ -405,7 +414,7 @@ ufw status</pre></div></div>
 <p>Xray 内核，解压即用不用安装，支持订阅、批量测速、自定义路由，对新协议跟进快。不需要 Clash 那套分流的选它最省事。只从 <a href="https://github.com/2dust/v2rayN/releases" target="_blank" rel="noopener">官方 Releases</a> 下载。</p>
 <ol>
 <li>解压运行。订阅分组 → 添加 SUB 链接 → 更新订阅。</li>
-<li>双击节点设为活动服务器，开系统代理或 TUN。没有 fallback 组，AI 线路靠手动换节点。</li>
+<li>双击节点设为活动服务器，开系统代理或 TUN。它没有 <code>fallback</code> 代理组机制，节点切换靠手动操作。</li>
 </ol>
 <h3>v2rayNG · 安卓 · SUB</h3>
 <p>Xray 内核，可以看作 v2rayN 的手机版，支持订阅和分应用代理，简单省电。只从 <a href="https://github.com/2dust/v2rayNG/releases" target="_blank" rel="noopener">官方 Releases</a> 下载。</p>
@@ -429,7 +438,7 @@ ufw status</pre></div></div>
 <h2>第十步 · 安全和日常维护</h2>
 <h3>红线</h3>
 <ul>
-<li>AI 只走 ISP，绝不走机房 IP，绝不自动切直出。改任何配置前先按链式现状核对。</li>
+<li>对出口有硬性要求的流量，改任何路由 / 出站配置前先核对现有的入站 → 路由 → 出站对应关系，改完实测出口 IP，确认这类流量没有落到其它出站（原理见第 6 步的故障行为说明）。</li>
 <li>密码、UUID、Reality 密钥、订阅链接只存密码管理器和面板。</li>
 <li>改配置：先备份 <code>x-ui.db</code>，一次改一处，改完测一处。</li>
 </ul>
@@ -439,7 +448,7 @@ ufw status</pre></div></div>
 <li>每月复查一次出口质量：<a href="https://ping0.cc" target="_blank" rel="noopener">Ping0.cc</a> 和 <a href="https://ippure.com" target="_blank" rel="noopener">IPPure</a> 看纯净度和风险分有没有变差，AI 线再打开 <a href="https://ip.net.coffee/claude/" target="_blank" rel="noopener">ip.net.coffee/claude/</a> 确认还能正常访问。分数明显变差就换 IP，别等账号出问题。</li>
 <li>想自动监控的，用现成的状态监控工具定时探端口，连续多次不通再通知，避免误报。</li>
 <li>VPS、ISP、证书都设到期前提醒（提前 2 天左右），续不续费自己决定，别靠商家默认的自动续费。</li>
-<li>备份线要不同 IP、最好不同商家，同 IP 的备份等于没备份。备份线放 fallback 组探活，检查间隔 ≥ 300 秒（和第 7 步 AI 组的 30 秒不是一回事）；每月手动切过去用 10–15 分钟，每季度重启一次备用 VPS，确认跳跃转发和防火墙规则重启后还在——备份失效最常见的原因就是重启丢规则。证书靠 ACME 自动续。</li>
+<li>备份线要不同 IP、最好不同商家，同 IP 的备份等于没备份。备份节点可放进 <code>fallback</code> 组用健康检查探活，检查间隔按需要设置；定期手动切过去实际用一段时间，并定期重启一次备用 VPS，确认端口转发和防火墙规则在重启后仍然存在——备份失效最常见的原因就是重启丢规则。证书靠 ACME 自动续。</li>
 </ul>
 <h3>验收（六条全过才算好）</h3>
 <ul class="check">
@@ -448,7 +457,7 @@ ufw status</pre></div></div>
 <li>WebRTC：<a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks.com/webrtc</a> 公网 IP 为空或只显示隧道出口</li>
 <li>IPv6：<a href="https://ipleak.net" target="_blank" rel="noopener">ipleak.net</a> 显示无 IPv6 出口</li>
 <li>Kill switch：断开节点时网页报错，不会用本地网络刷出来</li>
-<li>AI 分流：打开 AI 站点后看日志，域名命中 AI 组、走了 ISP 出站</li>
+<li>分流命中：打开目标站点后看客户端日志，域名命中的规则与实际出站和自己配置的设计一致</li>
 </ul>
 <p class="small">任何一条没测，结论只能写「未验证」。每月把这六条加流量、到期日、证书有效期、软件版本（Hy2 ≥ 2.9.2）、当月 x-ui.db 备份过一遍。</p>
 <h3>排错</h3>
@@ -458,10 +467,11 @@ ufw status</pre></div></div>
 <tr><td>开跳跃就连不上</td><td>没加 REDIRECT 转发，或防火墙段和客户端段不一致</td><td>先关跳跃直连 47920 验证，再按第 5 步对段、查转发计数</td></tr>
 <tr><td>连上但出口是机房 IP</td><td>路由没生效、顺序错、出站名对不上</td><td>按第 6 步双查定位，查规则顺序和出站名</td></tr>
 <tr><td>Hy2 全断、VLESS 能用</td><td>UDP 被掐或限速</td><td>切 VLESS 线，恢复后试 Hy2 备口和跳跃道</td></tr>
+<tr><td>XHTTP 节点有证书警告 / 要开「允许不安全」才连得上</td><td>TLS 的 <code>serverName</code> 留空或填错，分享链接里缺 <code>sni</code> 或值与证书不一致</td><td>按第 5 步 XHTTP 一节的原理修正：把 <code>serverName</code> 填成证书签给的域名或 IP，重新生成并导入链接，确认客户端不再警告；不要用开启「允许不安全」代替修正</td></tr>
+<tr><td>基于 UDP 的节点不通、网页可正常打开</td><td>当前网络对 UDP 限速或阻断，只放行 TCP / HTTPS 类流量</td><td>改用基于 TCP 的传输（如 Reality 或 XHTTP）建立连接；网络恢复后再按需要换回</td></tr>
 <tr><td><a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks</a> 显示真实 IP</td><td>WebRTC 没进隧道或规则缺失</td><td>按第 8 步逐层查：全局路由 → STUN 规则 → 浏览器</td></tr>
 <tr><td>AI 平台提示异常</td><td>出口 IP 变了，或误走直出</td><td>先查当前出口，再看日志命中规则，期间别频繁切线</td></tr>
 <tr><td>更新订阅后节点没变</td><td>面板没保存，或订阅 ID 被重置、旧链接已失效</td><td>确认面板已保存且入站启用，再手动更新；不行就复制最新链接重导</td></tr>
-<tr><td>改了节点名，分组里选不到了</td><td>客户端已存的分组选择按节点名引用，改名后旧名字对不上</td><td>改名前先想好；改完进各组逐个重选，别只刷新订阅</td></tr>
 </table>
 <p class="tip"><strong>注意：</strong>排错一次只改一处、改完立刻测，几处一起改，出问题时分不清是哪一处坏的。</p>
 </section>
