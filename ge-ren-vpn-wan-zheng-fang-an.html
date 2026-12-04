@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="零基础自己搭个人 VPN 的完整手册：买 VPS 后拿到哪些信息、装 FinalShell、连 VPS、装 3x-ui 的每条命令、建入站、配出站与路由、Hysteria2 / VLESS Reality / XHTTP、导出订阅、Clash 与 Mihomo 内核、防泄漏、排错。">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="个人 VPN 完整方案：从买 VPS 到手机能用">
+<meta property="og:description" content="共十二个环节，每步写清执行环境、命令或点击路径、成功判定与失败处理，最后附全程验收清单。">
+<title>个人 VPN 完整方案：从买 VPS 到手机能用</title>
+<style>
+:root{--bg:#fff;--ink:#1c2420;--muted:#5c6a62;--line:#e2e7e1;--accent:#0e6b4c;--soft:#f2f6f2;--codebg:#14201a;--codeink:#dcebe1;--warn:#9a4d08;--danger:#9c2b1d}
+@media(prefers-color-scheme:dark){:root{--bg:#121613;--ink:#e8ece8;--muted:#a3aea4;--line:#2c352d;--accent:#4cc79b;--soft:#1b221c;--codebg:#0a0f0b;--codeink:#dcebe1;--warn:#f0b266;--danger:#ff9a8a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:780px;margin:0 auto;padding:0 20px 72px}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.35;margin:44px 0 10px;font-weight:800}
+.lead{color:var(--muted);margin:0 0 8px}
+nav{margin:22px 0 6px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14.5px;line-height:2}
+nav a{color:var(--ink);text-decoration:none;margin-right:14px;white-space:nowrap}
+@media(hover:hover){nav a:hover{color:var(--accent);text-decoration:underline}}
+section{margin-top:48px;scroll-margin-top:16px}
+h2{font-size:21px;line-height:1.45;margin:0 0 12px;font-weight:800}
+h3{font-size:16.5px;margin:26px 0 8px;font-weight:700}
+h4{font-size:15.5px;margin:20px 0 6px;font-weight:700}
+p{margin:8px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:5px 0}
+strong{font-weight:700}
+.small{font-size:13.5px;color:var(--muted)}
+.tip{font-size:14.5px;color:var(--muted);margin:12px 0 0}
+.tip strong{color:var(--warn)}
+.note{border-left:3px solid var(--warn);padding:2px 0 2px 14px;margin:14px 0}
+.danger{border-left:3px solid var(--danger);padding:2px 0 2px 14px;margin:14px 0}
+.where{display:inline-block;font-size:12.5px;font-weight:700;color:var(--accent);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:1px 10px;margin:10px 0 2px}
+.done{background:var(--soft);border-radius:8px;padding:10px 14px;margin:12px 0;font-size:14.5px}
+.done strong{color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.6;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.92em;overflow-wrap:anywhere}
+.codecard{background:var(--codebg);border-radius:8px;margin:12px 0;overflow:hidden}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 8px 6px 14px;color:#9fc4ab;font-size:12.5px}
+.copybtn{border:1px solid rgba(255,255,255,.3);background:transparent;color:#e6f2e9;border-radius:6px;padding:3px 12px;font-size:13px;cursor:pointer;font-family:inherit;min-height:30px;flex:none}
+.codescroll{overflow-x:auto;overscroll-behavior:contain}
+.codescroll pre{margin:0;padding:12px 14px;background:transparent;color:var(--codeink);font-size:13.5px;line-height:1.65;overflow-x:auto;white-space:pre}
+.check{list-style:none;padding-left:0}
+.check li{padding:6px 0 6px 26px;position:relative;border-bottom:1px dashed var(--line)}
+.check li:last-child{border-bottom:none}
+.check li:before{content:"☐";position:absolute;left:0;top:5px;color:var(--accent)}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:700px){
+  .wrap{padding:0 16px 60px}
+  h1{margin-top:30px}
+  section{margin-top:38px}
+  table,tbody,tr,td{display:block;width:100%}
+  table{border:none;margin:10px 0}
+  thead{display:none}
+  tbody tr{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;overflow:hidden}
+  td{border:none;border-bottom:1px dashed var(--line);padding:8px 12px}
+  td:last-child{border-bottom:none}
+  td[data-label]::before{content:attr(data-label);display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:2px}
+  td.cell-head{background:var(--soft);font-weight:700}
+  td.cell-head::before{display:none}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,.copybtn{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>个人 VPN 完整方案</h1>
+<p class="lead">本方案适用于无服务器运维经验的操作者，内容覆盖从购买 VPS 至客户端可正常连接的全部环节。每一步均注明执行环境、操作命令或点击路径、成功判定标准与失败处理方法，必须按步骤编号顺序执行，不得跳步。文中以尖括号表示的文本为占位符，执行时必须替换为操作者自己的实际值，不得原样输入，占位符的定义见第 3 步。密码、密钥与订阅链接仅保存在密码管理器中，不得写入公开页面或截图。</p>
+<p class="small">预计总时长 60–90 分钟。所需条件：一台 Windows 或 macOS 电脑、可正常访问互联网的浏览器、可用于付款的支付方式。开始前先完整阅读第一步开头的信息表与第三步。</p>
+
+<nav>
+<a href="#s1">1 买 VPS</a><a href="#s2">2 买 ISP</a><a href="#s3">3 连 VPS 装面板</a><a href="#s4">4 概念与顺序</a><a href="#s5">5 协议端口</a><a href="#s6">6 链式出口</a><a href="#s7">7 导出订阅</a><a href="#s8">8 防泄漏</a><a href="#s9">9 客户端</a><a href="#s10">10 维护排错</a><a href="#s11">11 验收清单</a>
+</nav>
+
+<!-- 1 -->
+<section id="s1">
+<h2>第一步 · 买 VPS</h2>
+<h3>开始前先备齐这张表</h3>
+<p>后面每一步要填的值都在这张表里。买完 VPS、买完 ISP 后先把表填满再装，装的时候就不用到处翻邮件了。表存在本地密码管理器里，不要截图外发。</p>
+<table>
+<tr><th>要记的值</th><th>从哪拿到</th><th>后面哪步用</th></tr>
+<tr><td>VPS 公网 IP</td><td>商家开通邮件 / 控制台实例详情</td><td>第三步连接、第五步证书</td></tr>
+<tr><td>SSH 端口</td><td>商家开通邮件；没写就是默认 22</td><td>第三步连接。不要猜，以邮件为准</td></tr>
+<tr><td>SSH 用户名 + 初始密码</td><td>商家开通邮件，一般是 <code>root</code></td><td>第三步第一次登录，登录后立刻改掉</td></tr>
+<tr><td>系统版本</td><td>下单时选的镜像，本方案用 Debian 12 / Ubuntu 22.04 或 24.04 LTS</td><td>命令通用，选错系统（如 CentOS 7）先重装系统再继续</td></tr>
+<tr><td>商家控制台登录方式</td><td>商家官网账号</td><td>SSH 无法登录时，使用控制台的网页终端（VNC / Rescue）恢复访问，第 3.3、3.5 节使用</td></tr>
+<tr><td>域名（可选但推荐）</td><td>自己注册的域名，DNS 托管到 Cloudflare 免费版</td><td>Hy2 与 XHTTP 的证书、面板 HTTPS。没有域名也能装 Reality 先跑通</td></tr>
+<tr><td>ISP 出口信息（可选）</td><td>ISP 商家交付页：地址、端口、账号、密码、协议（SOCKS5 / HTTP）</td><td>第六步。不用住宅出口的人整步跳过</td></tr>
+</table>
+<div class="danger"><strong>先记住三条铁律，后面反复用到：</strong>① 改任何配置前先备份（第三步教备份命令）；② 一次只改一处，改完测通再改下一处；③ 改 SSH、防火墙、面板端口时，<strong>旧窗口先别关</strong>，新开一个窗口验证能进，再关旧的——这是新手把自己锁在门外最常见的原因。</div>
+<h3>选购标准：先定四条，达不到就不买</h3>
+<table>
+<tr><th>项</th><th>标准</th><th>说明</th></tr>
+<tr><td>地区</td><td>美国优先，其次日本</td><td>离主流服务近，IP 库和商家选择多</td></tr>
+<tr><td>线路</td><td>三网优化（CN2 GIA + AS9929 + CMIN2）</td><td>商家写了只能当参考。买后用电信、联通、移动各测一次晚高峰延迟和丢包，以实测为准；页面没写线路的按未证实处理</td></tr>
+<tr><td>流量</td><td>≥ 500GB/月，页面写明</td><td>一台 VPS 挂多个出口，流量不够很快用完</td></tr>
+<tr><td>带宽</td><td>200Mbps 以上，最好 300–500Mbps</td><td>30–50Mbps 的档，多设备同时用会卡</td></tr>
+</table>
+<h3>下单动作，一步一步</h3>
+<ol>
+<li>在商家官网注册账号。<strong>注册时不要挂代理</strong>，用真实网络直连，注册 IP 国家和账单信息对不上容易触发风控、甚至直接封号。</li>
+<li>选套餐：机房选美国（如洛杉矶、圣何塞），系统镜像选 <strong>Debian 12</strong>（或 Ubuntu 24.04 LTS），其余默认。</li>
+<li>进入付款页后、付款前确认三项：库存状态为有货；续费价格与首期价格的关系已明确；流量与带宽数值与产品页一致。仅以产品列表页的宣传价格为准属于信息不完整，不得据此付款。下单入口仅使用商家官方网站，示例：<a href="https://bandwagonhost.com/cn2gia-vps.php" target="_blank" rel="noopener">BandwagonHost CN2 GIA 官方页</a>。</li>
+<li>付款后等开通邮件（一般几分钟）。把邮件里的 <strong>IP、SSH 端口、root 初始密码</strong> 抄进本步开头的信息表里。邮件没写 SSH 端口的，去控制台实例详情里找；都没有才按 22 理解，并在第三步验证。</li>
+<li>验证该 IP 的属性：使用 <a href="https://ipinfo.io/" target="_blank" rel="noopener">ipinfo.io</a> 查询 ASN 与机房归属，使用 <a href="https://ippure.com" target="_blank" rel="noopener">IPPure</a> 与 <a href="https://ping0.cc" target="_blank" rel="noopener">Ping0.cc</a> 查询纯净度与风险分（Ping0 风险分 0–25 为低风险）。归属与商家描述不符或风险分过高时，在退款期内更换实例或退款，不得在未验证的状态下长期使用。</li>
+</ol>
+<h3>去哪儿找</h3>
+<ul>
+<li>提供三网优化线路的商家主要使用洛杉矶、圣何塞机房，选购时优先核查这两个机房的套餐。</li>
+<li>线路要分清去程和回程、双向还是单向：电信看 CN2 GIA、联通看 AS9929、移动看 CMIN2。只写「三网优化」四个字、没写清方向的，按未证实处理。</li>
+<li>常见商家举例：BandwagonHost（洛杉矶、圣何塞，可换机房换 IP，支持支付宝 / PayPal / 信用卡）、DMIT（洛杉矶 Premium 线主打三网优化，Eyeball 线走 CMIN2）、HostDare、ZgoCloud。只是举例，库存和价格以官网产品页当时写的为准。</li>
+</ul>
+<p class="tip"><strong>注意：</strong>同一商家不同套餐的线路可能完全不同，别按商家名下单，要对着具体套餐页写的线路方向、流量、带宽、续费价逐项核，写不清的不算达标。买完先测再长期用——三网晚高峰实测不对版，趁商家退款期还在就处理。</p>
+<div class="done"><strong>这步做完的标准：</strong>本步开头信息表里 VPS 那几行都填上了，开通邮件还在，IP 纯净度查过且能接受。</div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+<h2>第二步 · 买 ISP 住宅出口（不用住宅出口可跳过）</h2>
+<p>只需要 VPS 单机、不碰对出口 IP 敏感的账号的，这步跳过。买到的不是软件，是一组连接信息：地址、端口、账号、密码，第 6 步填进面板。</p>
+<p>三类产品不得混淆：<strong>静态住宅</strong>，IP 固定且独享，本方案选用此类型；动态住宅，IP 按周期轮换，出口地址变化会触发目标服务的异常验证，不用于需要固定出口的场景；移动代理，价格最高，按实际需求单独评估。</p>
+<p>下单时逐项对这五项，缺一项都可能买错：</p>
+<ol>
+<li>静态住宅 IP，固定不变，不是轮换池；</li>
+<li>产品页或结账页写明 ASN，付费买质量优先 AT&amp;T AS7018 这类大运营商；</li>
+<li>独享，一个 IP 只给自己用；</li>
+<li>支持 SOCKS5，交付信息里有地址、端口、账号、密码；</li>
+<li>写明带宽和并发，没写就问客服并留书面记录。</li>
+</ol>
+<ul>
+<li>看 IP 段：避开滥用扎堆、欺诈分高的段，欺诈分用 <a href="https://www.ipqualityscore.com/free-ip-lookup-proxy-vpn-test/" target="_blank" rel="noopener">IPQualityScore 免费查询</a> 先查，从没卖过、0 分的最好。</li>
+<li>试用 IP 和付费 IP 往往不是同一批，试用要同时验 ASN 和住宅/机房分类，不能只看试用就下单。</li>
+<li>换 IP 政策各家差别大（有的只给买后 24 小时内换 1 次），下单前看完帮助页。</li>
+<li>商家说「保证过某平台风控」一律不算数，没有商家能保证，只能实测。</li>
+<li>拿到付费 IP 后用 <a href="https://ipinfo.io/" target="_blank" rel="noopener">ipinfo.io</a> 查 ASN 和住宅属性，再用 <a href="https://ippure.com" target="_blank" rel="noopener">IPPure</a> 和 <a href="https://ping0.cc" target="_blank" rel="noopener">Ping0.cc</a> 查纯净度和风险分，验不过趁换 IP 时限内申请更换。记下到期日，提前设续费提醒。</li>
+</ul>
+<h3>去哪儿买</h3>
+<ul>
+<li>常见商家举例：IPRoyal、Decodo、CleanProxies（下单时能指定 AT&amp;T 等运营商）、TrueProxies（产品就叫 Static ISP，美国 AT&amp;T 按月卖）。只是举例，有没有货以官网当时页面为准。</li>
+<li>这类产品下单时一般只能选国家 + 运营商，不能选城市、不能选具体 ASN，IP 是付款后才分配的，买前看不到具体地址。</li>
+<li>下单前把五件事问清并让客服书面确认：是不是独享、是不是固定 IP、流量限不限、支不支持 SOCKS5 且带 UDP、IP 被封或标签不对给不给换。口头说了不算，书面确认了再付款，验货不对才有凭据换或退。</li>
+</ul>
+<div class="done"><strong>这步做完的标准：</strong>交付页的地址、端口、账号、密码、协议五项都抄进了第一步开头的信息表，付费 IP 的 ASN 与纯净度验过。</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+<h2>第三步 · 安装 FinalShell、连接 VPS、安装 3x-ui</h2>
+<p>本步包含 6 个子步骤，必须按编号顺序执行。前置条件：第一步开头的信息表已填写完整；本地电脑可正常访问互联网。</p>
+<p>术语约定（全文统一）：<strong>本地电脑</strong>指操作者自己的 Windows 或 macOS 电脑；<strong>服务器终端</strong>指通过 SSH 登录 VPS 后看到的命令行界面，提示符形如 <code>root@主机名:~#</code>；<strong>面板</strong>指 3x-ui 的网页管理界面，在本地电脑的浏览器中打开；<strong>占位符</strong>指本文用尖括号包裹的文本，例如 <code>&lt;VPS_IP&gt;</code>，执行时必须替换为操作者自己的实际值，不得原样输入。</p>
+<table>
+<tr><th>占位符</th><th>含义</th><th>取值来源</th></tr>
+<tr><td><code>&lt;VPS_IP&gt;</code></td><td>VPS 的公网 IPv4 地址</td><td>VPS 商家开通邮件或控制台实例详情页</td></tr>
+<tr><td><code>&lt;SSH_PORT&gt;</code></td><td>SSH 服务端口，整数，范围 1–65535</td><td>商家开通邮件；邮件未注明时为 22。第 3.3 步修改后以新值为准</td></tr>
+<tr><td><code>&lt;NEW_SSH_PORT&gt;</code></td><td>操作者自选的新 SSH 端口</td><td>自选 10000–65000 之间的整数，不得与本文其他端口重复，不得落在 20000–30000 区间内，原因见第 5 步</td></tr>
+<tr><td><code>&lt;PANEL_PORT&gt;</code></td><td>3x-ui 面板端口</td><td>安装脚本在终端输出；后续在面板设置中可修改</td></tr>
+<tr><td><code>&lt;PUBLIC_KEY_LINE&gt;</code></td><td>SSH 公钥完整一行</td><td>第 3.3 步生成，以 <code>ssh-ed25519 </code> 开头，必须为一整行，中间不得换行</td></tr>
+</table>
+
+<h3>3.1 安装 FinalShell</h3>
+<p><span class="where">执行环境：本地电脑 · 浏览器</span></p>
+<ol>
+<li>打开 FinalShell 官方网站（域名 hostbuf.com，完整链接见页尾资料来源），进入下载页，根据本地电脑系统选择安装包：Windows 选择 Windows x64 版；macOS Apple 芯片（M 系列）选择 Arm 版，Intel 芯片选择 x64 版。</li>
+<li>Windows：双击安装包，保持默认安装路径，完成安装后启动 FinalShell。macOS：打开 pkg 安装包完成安装；首次启动被系统拦截时，打开「系统设置 → 隐私与安全性」，点击允许。</li>
+<li>仅使用官方网站提供的安装包。不得使用网盘、论坛附件或第三方下载站提供的安装包，此类来源无法验证完整性。</li>
+<li>替代工具（任选其一，后续服务器命令相同）：macOS 或 Linux 使用系统自带终端和 ssh 命令；Windows 也可使用 PuTTY 或 Termius。本文后续以 FinalShell 为例说明连接步骤。</li>
+</ol>
+<div class="done"><strong>成功判定：</strong>FinalShell 主窗口可打开，左侧显示连接列表，界面中存在新建连接的入口。</div>
+<p><strong>失败处理：</strong>官方网站无法打开时，检查本地网络后重试，不得改用第三方来源下载。安装失败时记录操作系统版本与报错原文，改用系统自带终端执行第 3.2 步的 ssh 命令继续，本步不阻塞后续流程。不得跳过本步直接执行服务器命令——尚未建立 SSH 连接时，服务器命令无处执行。</p>
+
+<h3>3.2 在 FinalShell 中新建连接并首次登录</h3>
+<p><span class="where">执行环境：本地电脑 · FinalShell</span></p>
+<ol>
+<li>点击 FinalShell 左上角的加号图标，选择「SSH 连接（Linux）」。</li>
+<li>按以下字段逐项填写：名称，任意文本，仅用于本地识别，例如 <code>my-vps</code>；主机，填 <code>&lt;VPS_IP&gt;</code>；端口，填 <code>&lt;SSH_PORT&gt;</code>；用户名，填 <code>root</code>；认证方式选择「密码」；密码，填商家开通邮件中的初始密码。点击「确定」保存。</li>
+<li>双击该连接。首次连接弹出主机密钥确认对话框时，点击「接受并保存」。</li>
+<li>登录成功后，在服务器终端执行以下命令验证系统：</li>
+</ol>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 验证系统版本与地址</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>cat /etc/os-release | head -3
+uname -r
+ip a | grep "inet " | grep -v 127.0.0.1</pre></div></div>
+<p>系统自带终端的等价连接命令为：<code>ssh root@&lt;VPS_IP&gt; -p &lt;SSH_PORT&gt;</code>。首次连接提示确认主机密钥时输入 <code>yes</code> 后回车；输入密码时终端不显示字符，属于正常行为，输入完成后回车。</p>
+<div class="done"><strong>成功判定：</strong>终端提示符为 <code>root@主机名:~#</code>；第一条命令输出包含 Debian 12 或 Ubuntu 22.04 / 24.04；第三条命令输出包含 <code>&lt;VPS_IP&gt;</code>。</div>
+<p><strong>失败处理：</strong>连接超时，依次检查主机与端口是否与开通邮件一致、本地网络是否拦截该端口（切换至手机热点网络重试一次）。提示 <code>Permission denied</code>，表示密码不正确，从开通邮件复制密码并删除首尾空格后重试；连续失败 5 次后停止重试，避免触发服务器的防爆破封禁，改用商家控制台的网页终端（VNC）登录核查。提示 <code>Connection refused</code>，表示该端口无 SSH 服务监听，返回商家控制台核对 SSH 端口。系统版本不符合成功判定时，在商家控制台执行重装系统、选择 Debian 12，然后从第 3.2 步重新开始。</p>
+</section>
+
+<h3>3.3 修改初始密码、配置密钥登录、修改 SSH 端口</h3>
+<p>执行顺序固定，不得调整：先安装公钥并验证密钥登录成功，再关闭密码登录并修改端口。关闭密码登录前未验证密钥登录，会导致无法登录服务器。本子步骤完成前，不得关闭第 3.2 步已登录的终端窗口。</p>
+<h4>3.3.1 修改 root 密码</h4>
+<p><span class="where">执行环境：服务器终端</span></p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 修改密码</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>passwd</pre></div></div>
+<p>按终端提示输入两次新密码。新密码长度至少 16 个字符，保存至密码管理器，不得与面板密码相同。</p>
+<div class="done"><strong>成功判定：</strong>终端输出包含 <code>password updated successfully</code>。</div>
+<h4>3.3.2 生成密钥对并安装公钥</h4>
+<p><span class="where">执行环境：本地电脑（生成）→ 服务器终端（安装）</span></p>
+<ol>
+<li>在 FinalShell 中打开「工具 → 密钥管理」，点击「生成」，密钥类型选择 ED25519，为私钥设置口令，生成后复制公钥全文，即 <code>&lt;PUBLIC_KEY_LINE&gt;</code>。私钥文件仅保存在本地电脑，不得传输给任何第三方。</li>
+<li>FinalShell 无密钥管理入口时，在本地电脑终端执行 <code>ssh-keygen -t ed25519</code>，按提示完成，公钥文件为 <code>~/.ssh/id_ed25519.pub</code>，其内容即 <code>&lt;PUBLIC_KEY_LINE&gt;</code>。</li>
+<li>在服务器终端执行以下命令，将 <code>&lt;PUBLIC_KEY_LINE&gt;</code> 替换为第 1 项复制的公钥全文：</li>
+</ol>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 安装公钥</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>mkdir -p /root/.ssh
+chmod 700 /root/.ssh
+echo "&lt;PUBLIC_KEY_LINE&gt;" >> /root/.ssh/authorized_keys
+chmod 600 /root/.ssh/authorized_keys
+cat /root/.ssh/authorized_keys</pre></div></div>
+<ol start="4">
+<li>在 FinalShell 中编辑第 3.2 步建立的连接：认证方式改为「公钥」，私钥选择第 1 项生成的私钥文件。新建一个 FinalShell 窗口，使用该连接登录一次进行验证。</li>
+</ol>
+<div class="done"><strong>成功判定：</strong><code>cat</code> 输出与 <code>&lt;PUBLIC_KEY_LINE&gt;</code> 逐字符一致且为一整行；新窗口登录时仅要求输入私钥口令、不要求输入服务器密码，且登录成功。</div>
+<p><strong>失败处理：</strong>密钥登录被拒绝时，只检查两项：公钥在 <code>authorized_keys</code> 中是否为完整一整行（换行截断是最常见原因，删除该行后重新执行本子步骤第 3 项）；目录与文件权限是否为 700 与 600（重新执行上述 chmod 命令）。两项均正确仍失败时，保留密码登录方式，不得执行第 3.3.3 项，先解决密钥登录。</p>
+<h4>3.3.3 关闭密码登录并修改 SSH 端口</h4>
+<p>修改端口的目的：SSH 默认端口 22 持续接受互联网自动化扫描与密码尝试，修改为随机高位端口可消除此类无效请求。安全性由密钥登录提供，修改端口本身不提高安全性，不得以修改端口代替密钥登录。端口取值约束见第 3 步占位符表。</p>
+<p><span class="where">执行环境：服务器终端</span></p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 备份并修改 sshd 配置</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
+sed -i 's/^#\?Port .*/Port &lt;NEW_SSH_PORT&gt;/' /etc/ssh/sshd_config
+grep -q "^Port " /etc/ssh/sshd_config || echo "Port &lt;NEW_SSH_PORT&gt;" >> /etc/ssh/sshd_config
+sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/' /etc/ssh/sshd_config
+grep -q "^PasswordAuthentication" /etc/ssh/sshd_config || echo "PasswordAuthentication no" >> /etc/ssh/sshd_config
+sshd -t && echo CONFIG_OK</pre></div></div>
+<div class="done"><strong>成功判定：</strong>终端输出 <code>CONFIG_OK</code>。未输出时执行回退：<code>cp /etc/ssh/sshd_config.bak /etc/ssh/sshd_config</code>，根据 <code>sshd -t</code> 的报错行号修正后重新执行本项，不得在配置校验失败的状态下重启 SSH 服务。</div>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 重启 SSH 并检查监听端口</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>systemctl restart ssh 2>/dev/null || systemctl restart sshd
+ss -tlnp | grep sshd</pre></div></div>
+<p>检查输出仅包含 <code>&lt;NEW_SSH_PORT&gt;</code>。随后执行验证：新建 FinalShell 窗口，将连接端口修改为 <code>&lt;NEW_SSH_PORT&gt;</code>，使用密钥登录。验证成功后，将第一步开头信息表中的 SSH 端口更新为 <code>&lt;NEW_SSH_PORT&gt;</code>，并在 VPS 商家的云防火墙（安全组）中放行 <code>&lt;NEW_SSH_PORT&gt;/tcp</code>、删除 22 端口的放行规则。</p>
+<p><strong>失败处理：</strong>新端口无法登录时，使用未关闭的旧窗口执行 <code>cp /etc/ssh/sshd_config.bak /etc/ssh/sshd_config</code> 后重启 SSH 服务，即恢复原端口与密码登录。旧窗口已关闭时，使用商家控制台网页终端执行同一回退操作。</p>
+
+<h3>3.4 系统初始化：更新、BBR、UDP 缓冲、时区</h3>
+<p><span class="where">执行环境：服务器终端 · 整块复制执行</span></p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 系统更新与基础工具</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>apt update && apt upgrade -y
+apt install -y curl wget ufw socat unzip tar fail2ban
+timedatectl set-timezone Asia/Shanghai
+date</pre></div></div>
+<div class="done"><strong>成功判定：</strong>两条 apt 命令均以退出码 0 结束（无 <code>E:</code> 开头的错误行）；<code>date</code> 输出时区标识为 CST。</div>
+<p><strong>失败处理：</strong>apt 报错包含 <code>Could not resolve</code> 时为服务器 DNS 异常，先执行 <code>ping -c 3 1.1.1.1</code> 区分网络不通与 DNS 不通：ping 不通属于商家网络问题，联系商家处理；ping 通但域名解析失败，在商家控制台检查 DNS 设置。不得使用来源不明的所谓一键优化脚本替代本子步骤。</p>
+<h4>启用 BBR 拥塞控制</h4>
+<p>定义：BBR 是 Linux 内核的 TCP 拥塞控制算法。作用范围：仅 TCP 连接，即第 5 步的 VLESS 类入站；Hysteria2 使用 UDP，不受此设置影响。前置条件：内核版本不低于 4.9（第 3.2 步 <code>uname -r</code> 的输出可确认，Debian 12 与 Ubuntu 22.04 / 24.04 均满足）。</p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 启用 BBR 并验证</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>modprobe tcp_bbr
+echo "tcp_bbr" > /etc/modules-load.d/bbr.conf
+printf 'net.core.default_qdisc=fq\nnet.ipv4.tcp_congestion_control=bbr\n' > /etc/sysctl.d/99-bbr.conf
+sysctl --system
+sysctl net.ipv4.tcp_congestion_control
+lsmod | grep bbr</pre></div></div>
+<div class="done"><strong>成功判定：</strong><code>sysctl net.ipv4.tcp_congestion_control</code> 输出为 <code>net.ipv4.tcp_congestion_control = bbr</code>，且 <code>lsmod</code> 输出包含 <code>tcp_bbr</code>。</div>
+<p><strong>失败处理：</strong>输出仍为 cubic 时，确认内核版本；版本满足但模块加载失败时，保留默认 cubic 继续后续步骤，BBR 为优化项，不是功能前置条件。不得安装第三方换内核脚本。</p>
+<h4>设置 UDP 接收与发送缓冲上限</h4>
+<p>定义：以下参数提高内核 UDP 缓冲上限，Hysteria2 在高速传输时需要较大的缓冲值，上限过低会导致丢包与速率受限。取值为 Hysteria 官方文档的建议值 16777216（16 MiB）。</p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · UDP 缓冲</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>printf 'net.core.rmem_max=16777216\nnet.core.wmem_max=16777216\n' > /etc/sysctl.d/99-udp-buffer.conf
+sysctl --system
+sysctl net.core.rmem_max</pre></div></div>
+<div class="done"><strong>成功判定：</strong>输出为 <code>net.core.rmem_max = 16777216</code>。</div>
+<h4>小内存实例创建交换文件（条件执行）</h4>
+<p>执行条件：实例内存为 1 GB 时执行；内存不低于 2 GB 时跳过本项。先执行 <code>free -h</code> 确认内存大小。</p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 创建 2 GB 交换文件</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+free -h</pre></div></div>
+<div class="done"><strong>成功判定：</strong>第二次 <code>free -h</code> 输出中 Swap 一行总量为 2.0 Gi。</div>
+
+<h3>3.5 配置主机防火墙 ufw</h3>
+<p>执行顺序固定：先添加放行规则，再启用防火墙。启用后未被放行的入站连接全部拒绝，包括当前 SSH 连接所使用的新会话。</p>
+<p><span class="where">执行环境：服务器终端</span></p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 初始化 ufw</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>ufw default deny incoming
+ufw default allow outgoing
+ufw allow &lt;NEW_SSH_PORT&gt;/tcp
+ufw --force enable
+ufw status verbose</pre></div></div>
+<div class="done"><strong>成功判定：</strong>输出包含 <code>Status: active</code>、默认策略 <code>deny (incoming)</code>，以及一条放行 <code>&lt;NEW_SSH_PORT&gt;/tcp</code> 的规则。随后新建 FinalShell 窗口重新登录一次，确认防火墙启用后 SSH 仍可连接。</div>
+<p><strong>失败处理：</strong>启用后无法新建 SSH 连接，表示放行规则中的端口与实际 SSH 端口不一致。使用商家控制台网页终端登录，执行 <code>ufw status</code> 核对规则，执行 <code>ufw allow &lt;实际SSH端口&gt;/tcp</code> 修正。后续每新增一个服务端口，必须同时在本机 ufw 与商家云防火墙中放行，两处均为必需，缺一不可。</p>
+<p>DNS 概念区分（全文统一，后续步骤引用）：<strong>系统 DNS</strong>，操作系统自身解析域名使用，本方案不修改；<strong>Xray 内置 DNS</strong>，决定经代理转发的域名如何解析，在第 4.4 节配置；<strong>客户端 DNS</strong>，本地客户端软件的解析设置，在第 8 步配置。三者相互独立。</p>
+
+<h3>3.6 安装 3x-ui 面板</h3>
+<p>前置条件：第 3.4 步的 curl 已安装（执行 <code>curl --version</code> 有版本输出）。安装命令为 3x-ui 官方仓库 README 提供的唯一命令，不得使用第三方修改版脚本：</p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 安装 3x-ui（官方命令）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)</pre></div></div>
+<ol>
+<li>安装脚本运行期间出现的选项，新手保持默认并回车。脚本结束时在终端输出三项信息：面板访问地址、用户名、密码。立即将三项完整保存至密码管理器；该密码仅在此处明文输出一次。</li>
+<li>执行以下命令验证服务状态：</li>
+</ol>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 验证面板服务</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>systemctl status x-ui --no-pager | head -12
+ss -tlnp | grep x-ui
+x-ui settings</pre></div></div>
+<p>说明：在服务器终端输入 <code>x-ui</code> 并回车打开面板管理菜单，可执行启动、停止、查看设置、重置账号、申请证书等操作；<code>x-ui settings</code> 重新显示面板端口、访问路径与账号信息，安装输出未保存时使用此命令找回（密码除外，密码使用管理菜单的重置功能）。</p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 放行面板端口与订阅端口</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>ufw allow &lt;PANEL_PORT&gt;/tcp
+ufw allow 2096/tcp
+ufw status</pre></div></div>
+<p>说明：2096 为订阅服务默认端口，第 7 步如修改订阅端口，此处替换为修改后的值。同时在商家云防火墙中放行以上两个端口。然后在本地电脑浏览器中打开安装输出的面板地址登录。面板地址格式为 <code>http://&lt;VPS_IP&gt;:&lt;PANEL_PORT&gt;/&lt;随机路径&gt;</code>，其中随机路径为安装脚本生成，必须完整输入；省略路径返回 404 属于面板的防扫描设计，不是故障。</p>
+<div class="done"><strong>成功判定：</strong><code>systemctl status x-ui</code> 输出包含 <code>active (running)</code>；<code>ss</code> 输出包含面板端口处于 LISTEN 状态；浏览器使用面板地址可打开登录页并使用输出的用户名与密码登录成功。</div>
+<p><strong>失败处理：</strong>浏览器无法打开时按以下顺序逐项检查，每项排除后再查下一项：商家云防火墙是否放行面板端口；ufw 是否放行面板端口；地址中的随机路径是否完整；x-ui 服务是否为 running。安装命令执行失败时，先单独执行 <code>curl -I https://github.com</code> 检查服务器出站网络，出站不通属于商家网络问题。不得改用第三方一键脚本重新安装。</p>
+<h4>首次登录后必须完成的面板设置</h4>
+<ul class="check">
+<li>在面板设置中将用户名与密码修改为操作者自设的强密码，与 SSH 密码不同，保存至密码管理器</li>
+<li>面板端口如需修改，在面板设置中修改为自选高位端口，随后同步修改 ufw 与云防火墙放行规则，并使用新地址重新登录验证一次</li>
+<li>配置面板 HTTPS：持有域名时，在服务器终端的 x-ui 管理菜单中选择 SSL 证书管理，使用 Lets Encrypt 为域名申请证书，再在面板设置中填写证书与密钥文件路径并重启面板；无域名时，使用 ufw 将面板端口的来源限制为操作者常用公网 IP，不得长期以 HTTP 方式向全部地址开放面板</li>
+<li>面板界面语言设置为中文，确认面板显示的时区与第 3.4 步设置的系统时区一致</li>
+</ul>
+<h4>配置备份规则（自本步起全程执行）</h4>
+<p>3x-ui 的全部配置存储于数据库文件 <code>/etc/x-ui/x-ui.db</code>。每次修改入站、出站或路由前，先执行备份命令生成带日期的副本：</p>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 备份面板配置</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>cp /etc/x-ui/x-ui.db /etc/x-ui/x-ui.db.bak-$(date +%F)
+ls -lh /etc/x-ui/*.db*</pre></div></div>
+<p>回退方法：将备份文件复制回原路径并重启面板，即 <code>cp /etc/x-ui/x-ui.db.bak-&lt;日期&gt; /etc/x-ui/x-ui.db</code> 后执行 <code>systemctl restart x-ui</code>。回退后第 4 步起的操作结果全部撤销，按验收清单重新验证。</p>
+<div class="done"><strong>本步完成标准（全部满足才可进入第 4 步）：</strong>FinalShell 使用密钥与新端口可登录；BBR 验证输出为 bbr；浏览器可登录面板；ufw 为启用状态且默认拒绝入站，仅放行 SSH、面板、订阅三个端口；已生成第一份 x-ui.db 备份文件。</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+<h2>第四步 · 概念与顺序：入站、出站、路由</h2>
+<p>本步先统一三个概念，第 5、6 步按此执行。三者缺一不可，配置顺序固定为：先建出站，再建入站，最后写路由绑定。</p>
+<table>
+<tr><th>概念</th><th>定义</th><th>在面板中的位置</th></tr>
+<tr><td>入站（Inbound）</td><td>客户端连接进入服务器的入口，由协议、监听端口、传输与安全设置、客户端凭据共同确定</td><td>左侧菜单「入站列表」</td></tr>
+<tr><td>出站（Outbound）</td><td>流量离开服务器时使用的通道。每个出站有一个唯一标签（tag）。系统预置：<code>direct</code> 表示经 VPS 本机网络直接发出，出口 IP 为 VPS IP；<code>block</code> 表示丢弃流量</td><td>左侧菜单「面板设置 → Xray 配置」中的出站列表，具体入口名称随面板版本略有差异，以「Xray 设置 / 出站」为准</td></tr>
+<tr><td>路由（Routing）</td><td>一组按顺序匹配的规则。每条规则指定匹配条件与目标出站标签。流量自上而下匹配，命中第一条即按该规则转发，不再继续匹配；全部未命中时使用默认出站（出站列表中的第一条）</td><td>与出站位于同一配置页面的路由规则列表</td></tr>
+</table>
+<p>关键约束，后续步骤反复引用：</p>
+<ul>
+<li>规则顺序决定结果。范围越具体的规则必须排在范围越宽的规则之前。</li>
+<li>路由规则中填写的出站标签必须与出站列表中的标签逐字符一致，包括大小写。标签不一致时规则不生效，流量落入默认出站，且面板不报错。</li>
+<li>嗅探（Sniffing）决定域名规则能否生效。客户端以 IP 形式发起连接时，服务器只能看到 IP，域名规则无法命中。每个入站必须开启嗅探，并开启 destOverride 中的 http、tls、quic 三项；routeOnly 保持开启，使嗅探仅用于路由判断、不改变实际连接目标。</li>
+<li>同一出站可被多个入站共用。多个入站的路由规则指向同一出站标签时，经这些入站进入的流量出口 IP 相同。</li>
+</ul>
+<h3>4.1 本方案的入站规划（示例）</h3>
+<p>以下为示例规划，端口与备注均为示例值，实际部署可按需求增减，但端口不得与第 3 步已用端口重复：</p>
+<table>
+<tr><th>入站备注（示例）</th><th>协议与安全</th><th>监听端口（示例）</th><th>目标出站</th><th>用途</th></tr>
+<tr><td>hy2-main</td><td>Hysteria2 + TLS</td><td>UDP 443</td><td>第 6 步的链式出站；无链式需求时为 direct</td><td>主力线路，UDP 可用环境</td></tr>
+<tr><td>hy2-hop</td><td>Hysteria2 + TLS + Salamander 混淆</td><td>UDP 47920，跳跃段 20000–30000 转发至 47920</td><td>同上</td><td>UDP 443 受干扰时的备用线路</td></tr>
+<tr><td>vless-reality</td><td>VLESS + RAW + Reality</td><td>TCP 443</td><td>同上</td><td>UDP 不可用时的 TCP 线路</td></tr>
+<tr><td>vless-xhttp</td><td>VLESS + XHTTP + TLS</td><td>TCP 8443</td><td>按路由规则确定</td><td>仅放行 HTTP/HTTPS 类流量的网络环境</td></tr>
+<tr><td>hy2-direct</td><td>Hysteria2 + TLS</td><td>UDP 47921</td><td>direct</td><td>大流量、出口 IP 无特殊要求的流量</td></tr>
+</table>
+<p>最小可用配置为任意一条入站。建议至少保留一条 UDP 线路与一条 TCP 线路，单一传输方式被网络限制时可切换。</p>
+<h3>4.2 Xray 内置 DNS 设置</h3>
+<p><span class="where">执行环境：面板 · Xray 配置的 DNS 区域</span></p>
+<ol>
+<li>在 Xray 配置中添加 DNS 服务器地址 <code>https://1.1.1.1/dns-query</code>（Cloudflare DoH）。此地址仅可填入 Xray 内置 DNS 或客户端 DNS 设置，不得填入操作系统的 <code>/etc/resolv.conf</code>。</li>
+<li>保存后在面板中执行重启 Xray。</li>
+</ol>
+<div class="done"><strong>成功判定：</strong>保存无报错，Xray 重启后所有已启用入站状态正常，第 5 步建入站后可正常连接。</div>
+<div class="done"><strong>本步完成标准：</strong>理解入站、出站、路由的定义与匹配顺序；入站规划已确定；Xray 内置 DNS 已保存。</div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+<h2>第五步 · 端口规划与三类入站的建立方法</h2>
+<h3>5.1 端口规划原则</h3>
+<ul>
+<li>TCP 443 与 UDP 443 是两个独立的监听，互不冲突：TCP 443 分配给 VLESS Reality，UDP 443 分配给 Hysteria2。防火墙放行时必须分别添加 <code>443/tcp</code> 与 <code>443/udp</code> 两条规则，仅放行其中一条，另一条线路无法连接。</li>
+<li>选用 443 的原因：443 是 HTTPS 标准端口，多数网络的出站策略默认放行 443；非标准高位端口在仅放行常用端口的网络中无法连接。因此主力线路使用 443，同时配置其他端口作为备用。</li>
+<li>管理端口（SSH、面板、订阅）与业务端口的原则相反：管理端口使用自选随机高位端口以减少扫描，取值不得与业务端口重复，不得落在 20000–30000 跳跃段内。跳跃段的流量会被第 5.4 节的转发规则改写目标端口，管理端口落入该段将导致连接被转发至 Hysteria2 入站而失败。</li>
+<li>不得使用 53 端口作为业务端口，该端口为 DNS 标准端口，易被网络设备劫持或限速。</li>
+<li>经 Cloudflare CDN 转发仅适用于 TCP，且端口只能从 Cloudflare 官方支持列表中选择：80、443、2052、2053、2082、2083、2086、2087、2095、2096、8080、8443、8880（HTTPS 对应其中的加密端口子集，以 Cloudflare 官方文档为准）。Cloudflare 不转发 UDP，Hysteria2 不得配置 CDN 转发。</li>
+<li>每次修改入站端口，必须同步修改四处：面板入站设置、本机 ufw、商家云防火墙、客户端订阅（重新导出或在客户端更新订阅）。</li>
+</ul>
+<table>
+<tr><th>端口（示例）</th><th>协议</th><th>用途</th><th>防火墙规则</th></tr>
+<tr><td>443</td><td>TCP</td><td>VLESS Reality 入站</td><td>443/tcp</td></tr>
+<tr><td>443</td><td>UDP</td><td>Hysteria2 主力入站</td><td>443/udp</td></tr>
+<tr><td>47920</td><td>UDP</td><td>Hysteria2 备用入站实际监听口</td><td>47920/udp</td></tr>
+<tr><td>20000–30000</td><td>UDP</td><td>端口跳跃段，本身不监听，由转发规则转至 47920</td><td>20000:30000/udp</td></tr>
+<tr><td>47921</td><td>UDP</td><td>Hysteria2 直出入站</td><td>47921/udp</td></tr>
+<tr><td>8443</td><td>TCP</td><td>VLESS XHTTP 入站</td><td>8443/tcp</td></tr>
+<tr><td>80</td><td>TCP</td><td>证书签发验证（HTTP 验证方式时临时使用）</td><td>80/tcp，签发完成后可删除</td></tr>
+</table>
+<h3>5.2 域名与证书准备（Hysteria2 与 XHTTP 的前置条件）</h3>
+<p>Hysteria2 与 VLESS XHTTP 使用标准 TLS，需要有效的证书；VLESS Reality 不需要自有证书，本节不适用。无域名时先只建第 5.5 节的 Reality 入站，证书相关入站待域名就绪后补充。</p>
+<ol>
+<li>注册一个域名，将其 DNS 托管至 Cloudflare（免费套餐即可）：在域名注册商处将 Nameserver 修改为 Cloudflare 分配的两条地址，等待状态变为已激活。</li>
+<li>在 Cloudflare DNS 中添加一条 A 记录：主机名自选（示例 <code>node</code>），内容为 <code>&lt;VPS_IP&gt;</code>，代理状态设置为「仅 DNS」（灰色云朵）。开启代理（橙色云朵）会使流量经 Cloudflare 转发，UDP 不可达且 TLS 校验对象改变，不得开启。</li>
+<li>证书申请在第 5.3 节建入站时通过面板的证书功能完成，或使用服务器终端 x-ui 管理菜单中的 SSL 证书管理。申请前确认 80/tcp 已在 ufw 与云防火墙放行（DNS 验证方式除外）。</li>
+</ol>
+<div class="done"><strong>成功判定：</strong>在本地电脑执行 <code>nslookup node.&lt;你的域名&gt;</code>，返回的地址为 <code>&lt;VPS_IP&gt;</code>。</div>
+<p><strong>失败处理：</strong>解析结果不符时，检查 A 记录内容与代理状态；修改后 DNS 生效需要时间，等待 10 分钟后重新查询，不得在解析未生效时申请证书，必然失败。</p>
+
+<h3>5.3 建立 Hysteria2 入站</h3>
+<p><span class="where">执行环境：面板 · 入站列表</span></p>
+<ol>
+<li>执行第 3.6 节的备份命令，生成当日备份。</li>
+<li>点击「添加入站」，按以下字段填写：备注 <code>hy2-main</code>（示例）；协议选择 <code>hysteria</code>；监听端口 443；其余网络字段保持默认。</li>
+<li>在客户端区域点击添加客户端：认证凭据（auth / password）由面板自动生成，复制保存至密码管理器；流量与到期时间按需设置，不限制时留空。</li>
+<li>在 TLS 区域填写：证书与密钥文件路径填第 5.2 节申请得到的对应文件路径；SNI 填证书签发的域名（示例 <code>node.example.com</code>）；ALPN 填 <code>h3</code>；开启「拒绝未知 SNI」。</li>
+<li>在嗅探区域开启嗅探，destOverride 勾选 http、tls、quic，开启 routeOnly。</li>
+<li>保存。随后在服务器终端放行端口，并在云防火墙同步放行：</li>
+</ol>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 放行 Hysteria2 主力端口</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>ufw allow 443/udp
+ufw status | grep 443</pre></div></div>
+<p>Hysteria2 的两个可选功能，定义与互斥关系如下：</p>
+<ul>
+<li><strong>混淆（obfs，类型 salamander）</strong>：将 QUIC 数据包处理为无固定特征的字节流，需要在服务端与客户端设置相同的混淆密码，混淆密码与客户端登录凭据是两个独立值，不得混用。启用混淆后，连接不再呈现标准 HTTP/3 特征。</li>
+<li><strong>伪装（masquerade）</strong>：使未通过认证的访问者得到与普通网站一致的响应。未配置伪装时，服务器对探测请求返回 404，可被识别。推荐 file 模式，指向一个存放静态网页文件的目录。</li>
+<li><strong>互斥</strong>：同一入站不得同时启用混淆与伪装。启用混淆后数据包不再是合法 QUIC 流量，伪装不生效。本方案分工固定：UDP 443 入站启用伪装、不启用混淆；UDP 47920 入站启用混淆、不启用伪装。</li>
+</ul>
+<div class="done"><strong>成功判定：</strong>入站列表中 hy2-main 状态为启用；<code>ufw status</code> 输出包含 443/udp 放行规则。连接验证在第 7、9 步完成订阅导出后执行，本步不单独验证连接。</div>
+<p><strong>失败处理：</strong>保存时提示端口被占用，表示已有入站或系统服务使用 443/udp，在服务器终端执行 <code>ss -ulnp | grep 443</code> 查明占用进程，不得在未查明时更换为随机端口继续。</p>
+
+<h3>5.4 Hysteria2 备用入站与端口跳跃</h3>
+<p><span class="where">执行环境：面板（建入站）→ 服务器终端（转发规则）</span></p>
+<ol>
+<li>按第 5.3 节相同方法添加入站：备注 <code>hy2-hop</code>（示例），监听端口 UDP 47920，启用 salamander 混淆并设置独立的长随机混淆密码，不配置伪装。</li>
+<li>端口跳跃定义：客户端在 20000–30000 区间内不断更换目标端口发送数据，服务器将该区间全部端口的 UDP 流量转发至实际监听端口 47920。作用是单个端口被限速时可自动切换至区间内其他端口。跳跃段不得包含 47920 本身以外的已用管理端口。</li>
+<li>关键限制：3x-ui 中的跳跃设置仅将跳跃段写入分享链接与订阅，服务器端不自动生成转发规则。必须在服务器终端手动添加以下规则，缺失此步时启用跳跃的客户端必然无法连接：</li>
+</ol>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 端口跳跃转发（eth0 替换为实际公网网卡名）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>ip -br a
+iptables -t nat -I PREROUTING 1 -i eth0 -p udp --dport 20000:30000 -j REDIRECT --to-ports 47920
+iptables -t nat -L PREROUTING -n -v | head -5
+ufw allow 47920/udp
+ufw allow 20000:30000/udp</pre></div></div>
+<p>第一条命令用于确认公网网卡名，输出中持有 <code>&lt;VPS_IP&gt;</code> 的网卡即为公网网卡，将其名称替换命令中的 eth0。第三条命令的输出中应包含刚添加的 REDIRECT 规则且计数列可见。在商家云防火墙中同步放行 47920/udp 与 20000:30000/udp。</p>
+<p>持久化要求：iptables 规则在服务器重启后失效。使用 ufw 的部署，将转发规则写入 <code>/etc/ufw/before.rules</code> 的 nat 段实现持久化，不得同时安装 iptables-persistent，两者管理同一规则集会产生冲突。写入后重启服务器一次，执行 <code>iptables -t nat -L PREROUTING -n -v</code> 确认规则仍存在。</p>
+<div class="done"><strong>成功判定：</strong>转发规则存在且计数在客户端连接后增长；重启后复查规则仍存在。</div>
+<p><strong>失败处理：</strong>启用跳跃后无法连接时，先在客户端关闭跳跃、直连 47920 验证入站本身可用；直连可用而跳跃不可用，问题在转发规则或云防火墙的跳跃段放行，逐项核对本节三处设置。整个 UDP 被阻断时跳跃同样无效，应切换至第 5.5 节的 TCP 线路，跳跃不解决 UDP 整体阻断。</p>
+
+<h3>5.5 建立 VLESS + Reality 入站</h3>
+<p><span class="where">执行环境：面板 · 入站列表</span></p>
+<ol>
+<li>执行备份命令后点击「添加入站」：备注 <code>vless-reality</code>（示例）；协议选择 VLESS；监听端口 TCP 443。</li>
+<li>添加客户端：UUID 由面板自动生成；Flow 选择 <code>xtls-rprx-vision</code>。</li>
+<li>传输（Transport）选择 RAW（部分版本显示为 TCP）；安全（Security）选择 Reality。</li>
+<li>Reality 参数：目标站点（dest）与 SNI（serverNames）填写同一个真实网站域名及 443 端口，示例格式 <code>www.example.com:443</code>。目标站点必须同时满足：位于境外、支持 TLS 1.3、支持 HTTP/2、访问时不发生跳转。点击面板的「获取新证书（Get New Cert）」生成 X25519 密钥对，公钥用于客户端、私钥仅保存在服务端；shortId 点击生成随机值。客户端指纹（fingerprint）在分享设置中指定为 <code>chrome</code>。</li>
+<li>嗅探设置同第 5.3 节第 5 项。保存后放行端口：</li>
+</ol>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 放行 Reality 端口</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>ufw allow 443/tcp
+ufw status | grep 443</pre></div></div>
+<p>原理说明：Reality 在握手阶段借用目标站点的真实 TLS 握手信息，未通过认证的连接被完整转发至目标站点，服务端自身不呈现 TLS 指纹，因此不需要自有域名与证书。代价是目标站点选择错误时握手必然失败。</p>
+<div class="done"><strong>成功判定：</strong>入站状态为启用；ufw 输出同时包含 443/tcp 与 443/udp 两条规则。</div>
+<p><strong>失败处理：</strong>连接阶段握手失败或时通时断，优先更换目标站点：被选站点发生跳转或不支持 TLS 1.3 是最常见原因。其次核对客户端订阅中的公钥与 shortId 是否与面板当前值一致，面板重新生成密钥后必须重新导出订阅。</p>
+
+<h3>5.6 建立 VLESS + XHTTP + TLS 入站</h3>
+<p>定义：XHTTP 是 Xray 的一种传输方式，将上行与下行数据拆分为一系列 HTTP 请求与响应传输，流量形态为标准 HTTPS 请求。适用范围：仅放行 TCP 或仅放行 HTTP/HTTPS 类流量的网络；基于 UDP 的 Hysteria2 在此类网络中不可用。与 Mux 不兼容，配置时必须保持 Mux 关闭。性能说明：分包与填充带来额外开销，吞吐与延迟一般弱于 Hysteria2 与 Reality，仅在适用网络环境中使用，不作为主力线路。</p>
+<p><span class="where">执行环境：面板 · 入站列表</span></p>
+<ol>
+<li>执行备份命令后点击「添加入站」：备注 <code>vless-xhttp</code>（示例）；协议 VLESS；监听端口 TCP 8443（示例）。</li>
+<li>添加客户端，UUID 由面板自动生成。传输选择 XHTTP；安全选择 TLS。</li>
+<li>XHTTP 参数：path 填自选路径（示例 <code>/xhttp</code>，实际部署必须更换为自选值，不得使用公开示例值）；mode 选择 <code>auto</code>；填充（padding）填 <code>100-1000</code>，含义为每个数据块随机附加 100 至 1000 字节；Mux 保持关闭。</li>
+<li>TLS 参数：证书与密钥路径填第 5.2 节的证书文件；serverName 填证书签发的域名；ALPN 填 <code>h2,http/1.1</code>。</li>
+<li>嗅探设置同第 5.3 节第 5 项。保存后放行 8443/tcp（ufw 与云防火墙各一处）。</li>
+</ol>
+<div class="note"><strong>证书与 SNI 的约束（适用于全部 TLS 入站）：</strong>TLS 握手时客户端以 SNI 表明待验证的证书名称，并核对服务端返回的证书是否签发给该名称。因此 TLS 设置中的 serverName 必须与证书实际签发的名称逐字符一致：域名证书填域名，IP 证书填 IP。serverName 留空或填错时，分享链接中缺少或带有错误的 sni 参数，客户端连接失败或报告证书不受信任。客户端的「允许不安全连接（allowInsecure）」选项开启后跳过证书验证，使 TLS 失去身份认证作用，不得以开启该选项代替修正 serverName。</div>
+<p class="small">预期行为：使用普通浏览器访问 XHTTP 路径返回 404 或无网页内容，属于正常现象，不得据此判定入站故障；判定标准为 Xray 系客户端能否建立连接并通过流量，见第 9 步。</p>
+<div class="done"><strong>成功判定：</strong>入站状态为启用；8443/tcp 在 ufw 与云防火墙均已放行；serverName 与证书签发名称一致。</div>
+
+<h3>5.7 拥塞控制与版本要求</h3>
+<ul>
+<li>Hysteria2 带宽参数：客户端与服务端均不填写带宽值时使用 BBR 模式；填写带宽值时使用 Brutal 模式并以填写值为上限。两种模式只能取其一，填写 0 等于未填写。丢包率长期高于 5% 时可改用 Brutal，带宽值填实测可用带宽的 80%，客户端与服务端必须填写相同值。</li>
+<li>QUIC 参数保持默认值，不得修改：连接接收窗口 20 MB、流接收窗口 8 MB、keepAlivePeriod 10 秒、maxIdleTimeout 30 秒、UDP 空闲超时 60 秒。</li>
+<li>版本下限：Hysteria2 不低于 2.9.2；Xray-core 与 3x-ui 保持官方最新稳定版。版本过旧的客户端不支持 Reality 与 XHTTP，导入成功也无法连接。</li>
+<li>未取得实测证据的功能不启用：ECH、Gecko 混淆在 3x-ui 与常用客户端上的实际生效情况未经验证，本方案不配置。</li>
+</ul>
+<h3>5.8 防火墙放行清单（本步结束时逐条核对）</h3>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 核对全部放行规则（端口为示例规划值）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>ufw status numbered</pre></div></div>
+<p>输出必须包含且仅包含以下类别：SSH 端口/tcp、面板端口/tcp、订阅端口 2096/tcp、443/tcp、443/udp、47920/udp、20000:30000/udp、47921/udp、8443/tcp，以及证书验证期间的 80/tcp。清单之外的端口不得放行；数据库与缓存类端口（3306、6379 等）不得对公网放行。商家云防火墙的规则与此清单逐条一致。</p>
+<div class="done"><strong>本步完成标准：</strong>规划中的入站全部建立且状态为启用；放行清单核对无误；每条入站的嗅探已开启。</div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+<h2>第六步 · 链式代理：为入站配置独立出口 IP</h2>
+<h3>6.1 定义与用途</h3>
+<p>定义：未配置链式代理时，流量路径为「客户端 → VPS 入站 → 目标网站」，目标网站看到的来源 IP 是 VPS 的机房 IP。链式代理在路径中增加一跳：「客户端 → VPS 入站 → 链式出口 → 目标网站」，目标网站看到的来源 IP 变为链式出口的 IP。VPS 在此结构中承担接入与转发，链式出口决定最终呈现的 IP 属性。</p>
+<p>需要独立出口 IP 的原因：机房 IP 属于数据中心地址段，部分服务对数据中心地址段实施限制或额外验证；住宅 ISP 出口的 IP 属于家庭宽带地址段，属性与普通家庭用户一致。出口 IP 的选择直接决定连接在目标服务侧呈现的地址属性，与传输速度无关。速度由 VPS 线路决定，出口属性由链式出口决定，两者分别配置、分别验证。</p>
+<p>链式出口的来源形式共四类，配置方法相同，仅出站协议与参数不同：</p>
+<table>
+<tr><th>出口来源</th><th>出站协议</th><th>所需参数</th></tr>
+<tr><td>静态住宅 ISP（第 2 步购买）</td><td>SOCKS5 或 HTTP，按商家交付信息选择</td><td>地址、端口、用户名、密码</td></tr>
+<tr><td>另一台 VPS 上的代理服务</td><td>VLESS、VMess、Trojan 等，按对方服务配置选择</td><td>地址、端口、UUID 或密码、传输与安全参数</td></tr>
+<tr><td>公共转发服务（如 WARP 类出站）</td><td>WireGuard 或服务商指定协议</td><td>按服务商文档填写密钥与地址</td></tr>
+<tr><td>商家提供的 SOCKS5 / HTTP 代理（非住宅）</td><td>SOCKS5 或 HTTP</td><td>地址、端口、用户名、密码</td></tr>
+</table>
+<p>占位符约定：<code>&lt;EXIT_ADDRESS&gt;</code> 为出口服务地址（IP 或域名）；<code>&lt;EXIT_PORT&gt;</code> 为出口服务端口；<code>&lt;EXIT_USER&gt;</code>、<code>&lt;EXIT_PASS&gt;</code> 为出口服务的认证用户名与密码。以上四项以商家交付页或对方服务配置的原文为准，逐字符复制，不得增删空格。</p>
+
+<h3>6.2 配置前验证出口本身可用</h3>
+<p>目的：先证明出口服务独立可用，再写入面板。跳过本节直接配置时，故障无法区分来自出口服务还是面板配置。</p>
+<p><span class="where">执行环境：服务器终端</span></p>
+<ol>
+<li>在服务器上通过该出口查询出口 IP（SOCKS5 为例，HTTP 出口将 socks5h 替换为 http）：</li>
+</ol>
+<div class="codecard"><div class="codehead"><span>服务器终端执行 · 经出口查询 IP（地址为占位符）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>curl -s --max-time 15 -x socks5h://&lt;EXIT_USER&gt;:&lt;EXIT_PASS&gt;@&lt;EXIT_ADDRESS&gt;:&lt;EXIT_PORT&gt; https://api.ipify.org; echo
+curl -s --max-time 15 https://api.ipify.org; echo</pre></div></div>
+<p>第一条命令经出口发出，第二条命令为 VPS 直出，作为对照。参数说明：<code>socks5h</code> 中的 h 表示域名解析在出口侧完成，必须使用此形式，使用 <code>socks5</code> 时域名在本机解析，会产生解析结果不一致。</p>
+<div class="done"><strong>成功判定：</strong>两条命令返回两个不同的 IP；第一个 IP 与商家交付信息中的出口 IP 一致（商家未给出具体 IP 时，第一个 IP 的归属地与 ASN 与所购产品描述一致，使用页尾所列查询工具核对）。</div>
+<p><strong>失败处理：</strong>第一条命令超时或返回错误时，依次检查：地址与端口是否逐字符正确；协议是否选对（商家交付为 HTTP 时误用 SOCKS5 必然失败）；用户名密码是否包含特殊字符（包含 @、:、/ 等字符时需要 URL 编码，或改用第 6.3 节面板表单填写方式，由面板处理）。本机直出可达而出口不可达，属于出口服务问题，联系商家处理，不得继续第 6.3 节。</p>
+
+<h3>6.3 在面板中添加出站</h3>
+<p><span class="where">执行环境：面板 · Xray 配置的出站区域</span></p>
+<ol>
+<li>执行第 3.6 节的备份命令。</li>
+<li>打开出站列表，点击「添加出站」。协议选择与出口来源对应：住宅 ISP 选择 SOCKS（即 SOCKS5）或 HTTP；另一台 VPS 的服务选择其对应协议。</li>
+<li>标签（tag）填 <code>exit-main</code>（示例值，实际部署自选，但必须记录下来，第 6.4 节路由规则逐字符引用此值；全文示例统一使用 exit-main）。</li>
+<li>SOCKS / HTTP 出站填写字段：地址填 <code>&lt;EXIT_ADDRESS&gt;</code>；端口填 <code>&lt;EXIT_PORT&gt;</code>；用户名填 <code>&lt;EXIT_USER&gt;</code>；密码填 <code>&lt;EXIT_PASS&gt;</code>。商家交付信息注明无需认证时，用户名与密码留空。</li>
+<li>VLESS 类出站填写字段：地址、端口、UUID，以及与对方服务端一致的传输、安全、Flow 参数，取值以对方服务生成的分享链接或配置为准，不得自行推测。</li>
+<li>保存出站，随后在面板中执行「重启 Xray」。</li>
+</ol>
+<p>SOCKS 出站的等价 JSON 结构如下，供使用 JSON 编辑模式时对照（值为占位符）：</p>
+<div class="codecard"><div class="codehead"><span>面板 JSON 编辑模式 · SOCKS 出站结构示例</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>{
+  "tag": "exit-main",
+  "protocol": "socks",
+  "settings": {
+    "servers": [
+      {
+        "address": "&lt;EXIT_ADDRESS&gt;",
+        "port": &lt;EXIT_PORT&gt;,
+        "users": [
+          { "user": "&lt;EXIT_USER&gt;", "pass": "&lt;EXIT_PASS&gt;" }
+        ]
+      }
+    ]
+  }
+}</pre></div></div>
+<div class="done"><strong>成功判定：</strong>出站列表中存在标签为 exit-main 的出站，保存与重启过程无报错。</div>
+<p><strong>失败处理：</strong>保存报错时检查 JSON 结构或必填字段；重启 Xray 失败时查看面板日志区域的错误行，常见原因为出站字段类型错误（端口误填为文本、地址包含多余空格），修正后重新保存并重启。无法定位时执行第 3.6 节的回退方法恢复备份，再重新执行本节。</p>
+
+<h3>6.4 编写路由规则，将入站流量指向该出站</h3>
+<p><span class="where">执行环境：面板 · Xray 配置的路由区域</span></p>
+<p>绑定方式有两种，按需求选择，不得混用同一入站：</p>
+<table>
+<tr><th>方式</th><th>规则条件</th><th>结果</th><th>适用情况</th></tr>
+<tr><td>按入站绑定</td><td>inboundTag 等于指定入站的标签</td><td>经该入站进入的全部流量走指定出站</td><td>为不同用途设置独立入站时使用，行为最明确，本方案采用此方式</td></tr>
+<tr><td>按域名绑定</td><td>domain 包含指定域名或 geosite 分类</td><td>命中域名的流量走指定出站，其余流量继续匹配后续规则</td><td>同一入站内需要按目标站点分流时使用，前置条件为入站已开启嗅探</td></tr>
+</table>
+<ol>
+<li>点击「添加规则」：规则类型选择 field；入站标签（inboundTag）勾选需要走链式出口的入站（示例：hy2-main、hy2-hop、vless-reality）；出站标签（outboundTag）填 <code>exit-main</code>，与第 6.3 节的标签逐字符一致。</li>
+<li>未被选中的入站（示例：hy2-direct）不添加此规则，其流量按默认出站 direct 发出。</li>
+<li>添加私网拦截规则并置于规则列表末尾之前：IP 条件填 <code>10.0.0.0/8</code>、<code>172.16.0.0/12</code>、<code>192.168.0.0/16</code>、<code>127.0.0.0/8</code>，出站标签填 <code>block</code>。作用：阻止经代理访问服务器内网地址。</li>
+<li>确认规则顺序：按入站或按域名的具体规则在前，默认出站在最后。拖动调整后保存，并重启 Xray。</li>
+</ol>
+<div class="note"><strong>故障行为必须显式定义：</strong>链式出站不可用时，该入站的流量如何处理由配置决定，不存在自动切换。要求某入站只能经链式出口发出时，其规则只指向 exit-main，且不得为该入站配置指向 direct 的后续规则；出口故障时该入站连接失败，属于预期行为。要求故障时自动改走直出属于另一种设计，与前者互斥，部署时二选一并记录所选方式。配置完成后按第 6.5 节第 3 项执行一次停用验证，确认实际行为与所选设计一致。</div>
+<div class="done"><strong>成功判定：</strong>路由列表中存在 inboundTag 包含目标入站、outboundTag 为 exit-main 的规则，且排在默认规则之前；保存与重启无报错。</div>
+
+<h3>6.5 验证出口 IP 已改变</h3>
+<p><span class="where">执行环境：本地电脑 · 客户端连接后验证（客户端安装见第 9 步；可先完成第 7、9 步再回本节验证）</span></p>
+<ol>
+<li>连接 hy2-main 节点，在浏览器打开出口 IP 查询页（地址见页尾工具表），记录显示的 IP，记为 IP-A。</li>
+<li>连接 hy2-direct 节点，刷新同一页面，记录 IP，记为 IP-B。</li>
+<li>停用验证（仅在第 6.4 节选择了「只经链式出口」设计时执行）：在面板中临时禁用 exit-main 出站，连接 hy2-main，打开任意网页应加载失败；重新启用出站后恢复正常。此结果证明该入站不存在直出回退路径。</li>
+</ol>
+<div class="done"><strong>成功判定：</strong>IP-A 等于第 6.2 节第一条命令返回的出口 IP；IP-B 等于 <code>&lt;VPS_IP&gt;</code> 对应的直出 IP（即第 6.2 节第二条命令的返回值）；两者不相同。</div>
+<p><strong>失败处理（按现象定位）：</strong></p>
+<table>
+<tr><th>现象</th><th>原因</th><th>处理</th></tr>
+<tr><td>IP-A 与 IP-B 相同，均为 VPS IP</td><td>路由规则未生效</td><td>依次检查：outboundTag 与出站标签是否逐字符一致；规则是否排在默认规则之前；修改后是否重启 Xray。三项逐项核对，每改一项重新验证一次</td></tr>
+<tr><td>连接链式入站后完全无法打开网页</td><td>出站本身不可用或认证失败</td><td>返回第 6.2 节在服务器终端重新执行 curl 验证；服务器侧可用而客户端不可用时，查看面板 Xray 日志中的出站错误行</td></tr>
+<tr><td>IP-A 不是所购出口 IP，而是第三个 IP</td><td>客户端当前连接的不是目标节点，或订阅未更新</td><td>在客户端确认当前选中节点为 hy2-main；在客户端执行更新订阅后重新连接验证</td></tr>
+<tr><td>部分网站显示出口 IP、部分显示 VPS IP</td><td>使用了按域名绑定且域名清单未覆盖，或嗅探未开启导致域名规则未命中</td><td>检查目标入站嗅探是否开启；查看客户端连接日志中该域名的实际命中规则，按需补充域名或改用按入站绑定</td></tr>
+</table>
+<div class="done"><strong>本步完成标准：</strong>第 6.5 节成功判定全部满足；所选故障行为与停用验证结果一致。</div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+<h2>第七步 · 从面板导出订阅</h2>
+<p>定义：订阅是面板生成的一个链接，客户端导入该链接后自动获得全部节点配置。节点配置变更后，客户端更新订阅即可同步，不需要逐台设备重新配置。3x-ui 内置订阅服务，不需要另行部署服务。</p>
+<h3>7.1 一次性设置</h3>
+<p><span class="where">执行环境：面板 · 面板设置中的订阅区域</span></p>
+<ol>
+<li>确认「订阅服务」处于启用状态。订阅端口默认为 2096，订阅路径为随机字符串，两项均记录至第一步开头的信息表。</li>
+<li>使用 Clash 类客户端（第 9 步）时，必须启用「Clash / Mihomo 订阅」选项。该选项关闭时，Clash 类客户端导入订阅必然报错，原因见第 7.2 节的格式区别。此项为最常见的导入失败原因。</li>
+<li>需要 JSON 格式订阅的客户端才启用「JSON 订阅」，不使用时保持关闭。</li>
+<li>保存设置，按面板提示重启面板服务。</li>
+</ol>
+<h3>7.2 三种订阅格式的区别</h3>
+<table>
+<tr><th>格式</th><th>内容</th><th>适用客户端</th></tr>
+<tr><td>通用订阅（SUB）</td><td>全部节点的分享链接组成的文本，可经 Base64 编码</td><td>Shadowrocket、v2rayN、v2rayNG</td></tr>
+<tr><td>Clash / Mihomo 订阅</td><td>完整的 Mihomo 格式 YAML 配置，包含节点、代理组与规则</td><td>Clash Verge Rev、FlClash、Clash Meta for Android</td></tr>
+<tr><td>JSON 订阅</td><td>完整的 JSON 格式配置</td><td>明确要求 JSON 格式的客户端</td></tr>
+</table>
+<p>三种格式是三条不同的链接，路径字段不同，不得混用。客户端详情页中 SUB 与 CLASH 两条链接分开列示，复制时先确认标签。</p>
+<h3>7.3 创建客户端并导出</h3>
+<p><span class="where">执行环境：面板 · 入站列表与客户端管理</span></p>
+<ol>
+<li>概念：客户端是面板中的一组凭据与订阅标识。一个客户端可关联多个入站，其订阅包含全部所关联入站的节点。每台设备创建一个独立客户端，便于单独统计流量与单独停用；停用某客户端仅影响该设备。</li>
+<li>在任一入站中添加客户端（第 5 步已添加的直接使用），将该客户端关联到需要使用的全部入站。</li>
+<li>点击该客户端的订阅或二维码图标，获取订阅链接与二维码。按使用设备选择格式：Clash 类客户端复制 CLASH 链接，其余复制 SUB 链接。</li>
+</ol>
+<ul>
+<li>仅处于启用状态的入站进入订阅。节点缺失时，依次检查入站是否启用、客户端是否已关联该入站。</li>
+<li>订阅链接等同于密码：不得公开发送，截图发布前必须遮盖。怀疑泄露时，在面板中重置该客户端的订阅 ID，旧链接立即失效，已导入的设备需使用新链接重新导入。</li>
+<li>以下变更不需要更换链接，客户端执行更新订阅即可：新增或删除入站、修改路由、更换链式出站。以下变更需要重新导入链接：重置订阅 ID、修改订阅端口或订阅路径、更换服务器地址。</li>
+</ul>
+<h3>7.4 Clash 代理组与兜底规则（概念）</h3>
+<p>代理组是 Mihomo / Clash 配置中的节点集合，规则指向代理组而非单个节点。三种类型的行为定义如下：</p>
+<table>
+<tr><th>类型</th><th>行为定义</th><th>适用情况</th></tr>
+<tr><td>select</td><td>使用手动选定的成员，成员故障时不自动切换</td><td>出口必须固定时使用</td></tr>
+<tr><td>fallback</td><td>按成员顺序进行健康检查，使用第一个可用成员；当前成员失效后使用下一成员，恢复后返回前序成员。健康检查地址与间隔为可配置参数，常用检查地址为 gstatic 的 generate_204 页面</td><td>多条线路指向同一出站、允许自动切换线路时使用，切换不改变出口 IP</td></tr>
+<tr><td>url-test</td><td>周期性测速并使用延迟最低的成员，出口随测速结果变化</td><td>仅以速度为目标、出口 IP 可变的流量</td></tr>
+</table>
+<p>兜底规则定义：规则自上而下匹配，配置中最后一条规则接住全部未命中流量，Clash 中写作 <code>MATCH</code>，Shadowrocket 中写作 <code>FINAL</code>。其指向决定未命中流量的去向，必须显式设置：指向代理组时经该组当前成员发出；指向 DIRECT 时经本地网络直接发出；指向 REJECT 时断开连接。选择依据为部署的分流目标，不得保留默认状态不作确认。Shadowrocket 不提供 fallback 类型的自动切换，其代理组切换为手动操作。</p>
+<div class="done"><strong>本步完成标准：</strong>订阅服务与 Clash 订阅选项已按所用客户端启用；每台设备有独立客户端；对应格式的订阅链接已保存至密码管理器。</div>
+<p><strong>失败处理：</strong>修改订阅设置后未重启面板，设置不生效，先确认已重启。Clash 类客户端导入报错时，第一检查项为 Clash 订阅选项是否启用，第二检查项为复制的是否为 CLASH 链接。</p>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+<h2>第八步 · 防泄漏配置与逐项验证</h2>
+<p>定义：泄漏指本应经隧道传输的流量经本地网络直接发出，导致真实 IP 或解析记录暴露。本步共五项，每项按「配置方法 → 验证方法 → 判定标准」执行。未执行验证的项目不得视为已完成。</p>
+<h3>8.1 DNS 泄漏</h3>
+<p>配置方法（执行环境：客户端配置）：代理流量的 DNS 使用加密解析（DoH），地址为 1.1.1.1 与 8.8.8.8 的 DoH 端点，并设置为经隧道发送；本地直连流量的 DNS 使用本地运营商或公共解析。Clash 类客户端开启 fake-ip 模式，并开启 DNS 劫持（Clash 配置项 <code>dns-hijack: any:53</code>，Shadowrocket 对应「强制路由 / DNS 劫持」设置），使明文 53 端口查询被客户端接管。</p>
+<p>验证方法：连接节点后打开页尾所列 DNS 泄漏检测工具，执行完整（Extended）检测。</p>
+<div class="done"><strong>判定标准：</strong>结果中仅出现所配置的境外解析服务器，不出现本地运营商的解析服务器。出现任一本地运营商解析服务器即为不合格，按客户端 DNS 设置逐项复查。</div>
+<h3>8.2 WebRTC 泄漏</h3>
+<p>配置方法：客户端全局路由设置为包含全部网络流量（Shadowrocket 对应「包括所有网络」选项开启）；STUN 相关域名与 UDP 端口 3478、5349、19302 的流量在规则中指向代理，不得指向 DIRECT，STUN 是 WebRTC 获取公网地址的通道，直连即暴露真实公网 IP。说明：新版 Safari 默认启用 mDNS 混淆，该机制仅隐藏本地局域网地址，公网地址的防护依赖隧道与上述规则。</p>
+<p>验证方法：连接节点后打开页尾所列 WebRTC 检测页面。</p>
+<div class="done"><strong>判定标准：</strong>公网 IP 一栏为空，或仅显示当前节点的出口 IP。出现本地宽带公网 IP 即为不合格。</div>
+<h3>8.3 IPv6 泄漏</h3>
+<p>配置方法：客户端配置中设置 <code>ipv6: false</code>，并添加规则 <code>IP-CIDR6 ::/0</code> 指向 REJECT。未部署 IPv6 隧道时，IPv6 流量只能拦截，不得放行直连。</p>
+<p>验证方法：连接节点后打开页尾所列综合检测页面，查看 IPv6 一栏。</p>
+<div class="done"><strong>判定标准：</strong>显示无 IPv6 连接或 IPv6 地址为空。</div>
+<h3>8.4 断线保护（Kill Switch）</h3>
+<p>定义：隧道中断时阻止流量改经本地网络发出。实现分两层：客户端层，Clash 类客户端开启 TUN 模式并设置 <code>stack: system</code>、<code>auto-route: true</code>、<code>strict-route: true</code>；系统层（Windows），使用防火墙将默认出站策略设为阻止，仅放行 TUN 虚拟网卡、代理内核进程、局域网与 DHCP，防火墙脚本必须同时提供撤销参数。注意：iOS 系统与部分桌面客户端不提供系统级断线阻断保证，不得假设其具备该能力。</p>
+<p>验证方法：连接节点并打开网页保持刷新，手动停止节点或断开隧道，立即再次刷新网页。</p>
+<div class="done"><strong>判定标准：</strong>断开期间网页加载失败或超时；恢复连接后网页正常加载。断开期间网页经本地网络正常加载即为不合格。</div>
+<h3>8.5 兜底规则核查</h3>
+<p>核查方法：打开客户端当前生效配置，确认最后一条规则（MATCH / FINAL）的指向与第 7.4 节的设计一致；确认指向代理组时组内成员的出站符合预期；确认本地直连所需的 GEOIP CN 类规则未被删除，删除后本地流量将改经代理。新增应用后查看客户端连接日志，确认其域名命中的规则与出站符合设计，不符时补充规则。</p>
+<div class="done"><strong>本步完成标准：</strong>8.1 至 8.4 四项验证全部达到判定标准，8.5 核查完成。任一项未验证或不合格，本步视为未完成。</div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+<h2>第九步 · 安装客户端并导入订阅</h2>
+<p>客户端分两类，导入的订阅格式不同，混用必然失败：Clash 类客户端（内核为 Mihomo）导入第 7 步的 CLASH 链接；Xray 类客户端与 Shadowrocket 导入 SUB 链接。</p>
+<h3>9.1 关于 Clash 内核（Mihomo）</h3>
+<p>定义：Clash 类客户端由两部分组成，图形界面负责配置管理，内核负责实际的流量处理。当前维护中的内核为 Mihomo（原称 Clash Meta），支持 VLESS Reality、Hysteria2、XHTTP 等新协议；已停止维护的旧 Clash 内核不识别 Reality 参数，表现为节点缺失或导入报错。</p>
+<ul>
+<li>Clash Verge Rev、FlClash、Clash Meta for Android 均内置 Mihomo 内核，安装客户端即包含内核，不需要单独下载或添加内核文件。在客户端设置中确认内核名称为 Mihomo 且版本为最新稳定版；客户端提供内核更新入口时随客户端一并更新。</li>
+<li>仅在无图形界面的环境（路由器、NAS、服务器）单独部署内核时，才从 Mihomo 官方仓库的 Releases 页下载对应架构的二进制文件。下载后赋予执行权限，以配置文件 config.yaml 启动，命令示例：</li>
+</ul>
+<div class="codecard"><div class="codehead"><span>本地电脑终端执行 · 单独运行 Mihomo 内核（文件名以实际下载为准）</span><button class="copybtn" type="button">复制</button></div><div class="codescroll"><pre>gunzip mihomo-linux-amd64.gz
+chmod +x mihomo-linux-amd64
+mkdir -p ~/.config/mihomo
+cp config.yaml ~/.config/mihomo/config.yaml
+./mihomo-linux-amd64 -d ~/.config/mihomo</pre></div></div>
+<p>config.yaml 的来源为第 7 步 CLASH 订阅链接下载得到的 YAML 文件。启动后终端持续输出日志且无报错行，即为运行成功；此部署方式不属于桌面用户的标准路径，桌面用户使用下述图形客户端。</p>
+<h3>9.2 Shadowrocket（iOS）· SUB 链接</h3>
+<p><span class="where">执行环境：iPhone · App Store 与 Shadowrocket</span></p>
+<ol>
+<li>在 App Store 购买并安装 Shadowrocket，开发者为 Shadow Launch Technology Limited，付费买断。安装来源仅限 App Store。</li>
+<li>点击右上角加号，选择「Subscribe（订阅）」，粘贴第 7 步的 SUB 链接，点击完成。节点列表出现第 5 步建立的全部入站节点即导入成功。</li>
+<li>打开「全局路由」设置为「配置」，开启「包括所有网络」。</li>
+<li>在节点列表中选择 hy2-main。线路切换为手动操作，本客户端不提供 fallback 自动切换；第 5 步的多条入站指向同一出站时，切换节点不改变出口 IP。</li>
+<li>点击连接开关，系统弹出 VPN 配置确认时点击允许。</li>
+</ol>
+<div class="done"><strong>成功判定：</strong>状态显示已连接；按第 9.7 节执行统一验证全部通过。</div>
+<p><strong>失败处理：</strong>导入后节点为空，检查粘贴的是否为 SUB 链接（CLASH 链接在本客户端不可用）；节点存在但连接失败，按第 10 步排错表定位。</p>
+<h3>9.3 Clash Verge Rev（Windows / macOS / Linux）· CLASH 链接</h3>
+<p><span class="where">执行环境：本地电脑</span></p>
+<ol>
+<li>从其官方仓库 Releases 页下载对应系统安装包并安装（完整链接见页尾资料来源）。不得使用第三方打包版本。</li>
+<li>打开「订阅」页面，在地址栏粘贴 CLASH 链接，点击导入，导入后点击该配置卡片将其设为当前配置。</li>
+<li>打开「设置」页面，开启 TUN 模式；首次开启提示安装服务组件时确认安装。确认第 8.4 节的 TUN 参数已在配置中生效。</li>
+<li>打开「代理」页面，确认各代理组存在且当前成员与设计一致。</li>
+<li>开启连接（系统代理或 TUN 接管），执行第 9.7 节统一验证。</li>
+</ol>
+<div class="done"><strong>成功判定：</strong>配置导入无报错，代理组列表完整，统一验证全部通过。</div>
+<p><strong>失败处理：</strong>导入报错时依次检查：面板的 Clash 订阅选项是否启用（第 7.1 节）；粘贴的是否为 CLASH 链接；客户端内核是否为 Mihomo。三项均正确仍报错时，将订阅链接在浏览器中打开，确认返回内容为 YAML 文本而非错误页面。</p>
+<h3>9.4 FlClash（Android / Windows / macOS / Linux）· CLASH 链接</h3>
+<ol>
+<li>从其官方仓库 Releases 页下载对应平台安装包并安装。</li>
+<li>进入「配置」页面，点击新建配置，选择「从 URL 导入」，粘贴 CLASH 链接，保存后启用该配置。</li>
+<li>进入「代理」页面，确认代理组完整并选择线路；需要全局接管时开启 TUN。</li>
+<li>开启连接，执行第 9.7 节统一验证。</li>
+</ol>
+<div class="done"><strong>成功判定与失败处理：</strong>同第 9.3 节。</div>
+<h3>9.5 Clash Meta for Android（Android）· CLASH 链接</h3>
+<ol>
+<li>从其官方仓库 Releases 页下载 APK 并安装。</li>
+<li>进入「配置」页面，点击新建配置，选择「从 URL 导入」，粘贴 CLASH 链接，保存后启用。</li>
+<li>进入「代理」页面选择线路，返回主页开启连接，系统弹出 VPN 确认时点击允许。</li>
+<li>执行第 9.7 节统一验证。</li>
+</ol>
+<div class="done"><strong>成功判定与失败处理：</strong>同第 9.3 节。</div>
+<h3>9.6 v2rayN（Windows）与 v2rayNG（Android）· SUB 链接</h3>
+<ol>
+<li>从官方仓库 Releases 页下载：v2rayN 为免安装压缩包，解压后运行；v2rayNG 为 APK，安装后打开。两者内核均为 Xray，与服务端同系列，协议兼容性以官方发布说明为准。</li>
+<li>v2rayN：打开「订阅分组」设置，添加订阅，粘贴 SUB 链接，保存后执行更新订阅；节点列表出现后双击一个节点设为活动服务器，开启系统代理或 TUN。</li>
+<li>v2rayNG：打开菜单中的订阅分组设置，添加 SUB 链接，返回主界面执行更新订阅；选择节点后点击连接按钮。需要按应用分流时，在设置中开启分应用代理并逐个选择应用。</li>
+<li>说明：两者不提供 fallback 代理组机制，线路切换为手动操作。</li>
+</ol>
+<div class="done"><strong>成功判定：</strong>节点列表完整，连接后统一验证全部通过。</div>
+<h3>9.7 客户端统一验证（每个客户端安装后执行一次）</h3>
+<ol>
+<li>出口 IP：打开页尾工具表的 IP 查询页，显示的 IP 应与当前节点的出站一致（链式节点为第 6.5 节的 IP-A，直出节点为 IP-B）。</li>
+<li>WebRTC：打开 WebRTC 检测页，判定同第 8.2 节。</li>
+<li>DNS：打开 DNS 泄漏检测页，判定同第 8.1 节。</li>
+</ol>
+<table>
+<tr><th>设备</th><th>需要分流与代理组</th><th>仅需连接</th></tr>
+<tr><td>iPhone</td><td colspan="2">Shadowrocket（SUB 链接，手动切换线路）</td></tr>
+<tr><td>Android</td><td>Clash Meta for Android / FlClash（CLASH 链接）</td><td>v2rayNG（SUB 链接）</td></tr>
+<tr><td>Windows / macOS / Linux</td><td>Clash Verge Rev / FlClash（CLASH 链接）</td><td>v2rayN（SUB 链接，仅 Windows）</td></tr>
+</table>
+<div class="done"><strong>本步完成标准：</strong>全部在用设备均完成对应客户端的安装、导入与统一验证。</div>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+<h2>第十步 · 日常维护与排错</h2>
+<h3>10.1 维护规则</h3>
+<ul>
+<li>配置变更只在面板中进行，变更后客户端执行一次更新订阅。每月核对一次：客户端节点数量与面板已启用入站数量一致。</li>
+<li>每次修改入站、出站、路由前执行备份命令；一次只修改一处，修改后立即验证，验证通过后再进行下一处修改。</li>
+<li>密码、UUID、Reality 密钥对、混淆密码、订阅链接仅保存在密码管理器与面板中，不得写入公开文档或截图。</li>
+<li>每月复查一次出口质量：使用页尾工具查询在用出口 IP 的纯净度与风险分，数值明显恶化时更换出口 IP 或出站。</li>
+<li>VPS、ISP 出口、域名、证书分别设置到期提醒，提前 2 天提醒。续费由操作者手动决定，不依赖商家自动续费。</li>
+<li>证书使用 ACME 自动续期。每月检查一次证书剩余有效期，自动续期失败时按第 5.2 节的证书流程手动重新申请，并确认 80/tcp 放行规则存在（HTTP 验证方式）。</li>
+<li>备用线路要求：备用入站与主力入站不得共用同一故障点。配置了端口跳跃的，重启服务器后复查转发规则是否存在（第 5.4 节）。备用 VPS 每月重启一次并验证可正常连接。</li>
+</ul>
+<h3>10.2 排错总原则</h3>
+<p>一次只改变一个变量，改变后立即复测。先区分故障层级再处理：本地网络层（换网络重试）、服务器可达层（SSH 能否登录）、面板与 Xray 层（服务状态与日志）、入站层（单节点直连验证）、出站层（第 6.2 节 curl 验证）、客户端层（订阅与内核）。不得在未定位层级时同时修改多处配置。面板日志位置：面板首页的日志区域；服务器终端可执行 <code>journalctl -u x-ui -n 100 --no-pager</code> 查看最近 100 行。</p>
+<h3>10.3 排错表</h3>
+<table>
+<tr><th>现象</th><th>定位方法</th><th>处理</th></tr>
+<tr><td>SSH 无法连接</td><td>核对 IP 与当前 SSH 端口；换网络重试</td><td>端口以第一步开头信息表的最新记录为准；仍失败时用商家控制台网页终端登录检查 sshd 状态与 ufw 规则</td></tr>
+<tr><td>面板打不开</td><td>按第 3.6 节失败处理的四项顺序检查</td><td>逐项修正；服务未运行时在服务器终端执行 <code>systemctl restart x-ui</code></td></tr>
+<tr><td>全部节点无法连接</td><td>SSH 登录服务器，检查 x-ui 与 Xray 状态及服务器出站网络</td><td>服务异常先重启服务；服务器出站不通属于商家网络问题</td></tr>
+<tr><td>单个节点无法连接，其余正常</td><td>检查该入站端口在 ufw 与云防火墙的放行（含 TCP/UDP 区分）</td><td>补放行规则；Hysteria2 节点只放行了 TCP 是典型错误，必须放行 UDP</td></tr>
+<tr><td>Hysteria2 全部不可用，VLESS 可用</td><td>当前网络对 UDP 限速或阻断</td><td>切换至 VLESS 线路；网络恢复后依次重试 UDP 443、跳跃段</td></tr>
+<tr><td>启用端口跳跃后无法连接</td><td>关闭跳跃直连 47920 验证</td><td>直连可用说明入站正常，问题在转发规则或跳跃段放行，按第 5.4 节逐项核对</td></tr>
+<tr><td>Reality 握手失败</td><td>核对目标站点条件与订阅中的公钥、shortId</td><td>更换符合条件的目标站点；在面板修改后重新导出订阅</td></tr>
+<tr><td>XHTTP 提示证书错误</td><td>核对 serverName 与证书签发名称</td><td>修正 serverName 使两者一致并重新导入订阅；不得开启客户端的允许不安全连接选项</td></tr>
+<tr><td>连接成功但出口 IP 为 VPS IP（应走链式出口时）</td><td>按第 6.5 节失败处理表逐项检查路由</td><td>修正标签、顺序或重启 Xray，每改一项重新验证</td></tr>
+<tr><td>更新订阅后节点无变化</td><td>确认面板修改已保存、入站已启用</td><td>手动执行更新订阅；订阅 ID 已重置时使用新链接重新导入</td></tr>
+<tr><td>WebRTC 检测显示真实 IP</td><td>按第 8.2 节顺序检查全局路由、STUN 规则、浏览器设置</td><td>逐项修正后重新检测</td></tr>
+<tr><td>目标服务提示访问异常</td><td>先查询当前出口 IP，再查看客户端日志中该域名的命中规则</td><td>确认流量未误走其他出站；处理期间不频繁切换线路</td></tr>
+</table>
+<p><strong>回退方法（通用）：</strong>任何一步修改后出现异常且无法在 30 分钟内定位时，执行回退：服务器终端将最近一份备份数据库恢复并重启面板（命令见第 3.6 节），回到修改前状态，再按对应步骤重新执行。SSH 配置异常的回退见第 3.3.3 项；防火墙导致无法登录的回退见第 3.5 节。</p>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+<h2>第十一步 · 全程验收清单</h2>
+<p>按编号顺序逐项执行，全部通过才视为部署完成。任一项不通过时，停止后续验收，按该项注明的定位章节处理，通过后从该项继续。不得跳过项目。</p>
+<ul class="check">
+<li>信息完整：第一步开头的信息表全部字段已填写，VPS、ISP、域名（如有）的到期日已记录并设置提醒。定位：第一步开头</li>
+<li>SSH 登录：新建 FinalShell 窗口，使用密钥与当前 SSH 端口登录成功；使用密码登录被拒绝。定位：第 3.3 节</li>
+<li>系统设置：<code>sysctl net.ipv4.tcp_congestion_control</code> 输出为 bbr；<code>sysctl net.core.rmem_max</code> 输出为 16777216；<code>date</code> 输出时区为 CST。定位：第 3.4 节</li>
+<li>防火墙：<code>ufw status</code> 为 active 且默认拒绝入站，放行清单与第 5.8 节逐条一致；商家云防火墙规则与 ufw 一致。定位：第 3.5 节、第 5.8 节</li>
+<li>面板访问：浏览器可登录面板，面板为 HTTPS 或已限制来源 IP；已生成一份当日 x-ui.db 备份。定位：第 3.6 节</li>
+<li>入站状态：规划中的全部入站处于启用状态，每条入站嗅探已开启。定位：第 5 步</li>
+<li>端口连通：从本地网络分别连接 UDP 线路与 TCP 线路节点各一次，均可建立连接。定位：第 5 步、第 9 步</li>
+<li>直出验证：连接直出节点，出口 IP 等于第 6.2 节第二条命令的返回值。定位：第 6.5 节</li>
+<li>链式验证（配置了链式出口时）：连接链式节点，出口 IP 等于第 6.2 节第一条命令的返回值，且与直出 IP 不同。定位：第 6.5 节</li>
+<li>故障行为验证（第 6.4 节选择只经链式出口时）：禁用链式出站后链式节点无法加载网页，重新启用后恢复。定位：第 6.5 节第 3 项</li>
+<li>订阅验证：每台在用设备使用对应格式链接导入成功，节点数量与面板已启用入站数量一致。定位：第 7 步、第 9 步</li>
+<li>DNS 验证：泄漏检测结果中无本地运营商解析服务器。定位：第 8.1 节</li>
+<li>WebRTC 验证：检测页公网 IP 为空或仅为节点出口 IP。定位：第 8.2 节</li>
+<li>IPv6 验证：综合检测页 IPv6 一栏为空。定位：第 8.3 节</li>
+<li>断线保护验证（部署了该功能的平台）：断开隧道期间网页加载失败，恢复后正常。定位：第 8.4 节</li>
+<li>分流验证：打开目标站点后查看客户端连接日志，命中规则与出站和设计一致。定位：第 8.5 节</li>
+<li>重启验证：重启 VPS 一次，重启后 SSH 可登录、面板可打开、端口跳跃转发规则存在（配置了跳跃时）、任选一个节点可连接。定位：第 3 步、第 5.4 节</li>
+</ul>
+<div class="done"><strong>完成定义：</strong>以上 17 项全部通过，部署完成。未通过的项目保留记录，按对应章节处理后重新验收该项，不得以其他项目的通过代替。</div>
+</section>
+
+<footer>
+<h3>资料来源（官方）</h3>
+<table>
+<tr><th>项目</th><th>链接</th><th>用途</th></tr>
+<tr><td>3x-ui 官方仓库</td><td><a href="https://github.com/MHSanaei/3x-ui" target="_blank" rel="noopener">github.com/MHSanaei/3x-ui</a></td><td>安装命令、版本发布、功能说明，第 3、4、5、7 步依据</td></tr>
+<tr><td>3x-ui 官方文档</td><td><a href="https://docs.sanaei.dev" target="_blank" rel="noopener">docs.sanaei.dev</a></td><td>面板设置与订阅说明</td></tr>
+<tr><td>FinalShell 官方网站</td><td><a href="http://www.hostbuf.com/" target="_blank" rel="noopener">hostbuf.com</a></td><td>安装包下载，第 3.1 步依据</td></tr>
+<tr><td>Hysteria 官方文档</td><td><a href="https://www.hy2.io/docs/advanced/Full-Server-Config/" target="_blank" rel="noopener">hy2.io Full Server Config</a></td><td>混淆、伪装、QUIC 与缓冲参数，第 5 步依据</td></tr>
+<tr><td>Xray 官方文档</td><td><a href="https://xtls.github.io/en/config/transport.html" target="_blank" rel="noopener">xtls.github.io Transport</a></td><td>传输与安全设置、XHTTP 与 Reality 参数，第 5 步依据</td></tr>
+<tr><td>Mihomo 官方仓库</td><td><a href="https://github.com/MetaCubeX/mihomo" target="_blank" rel="noopener">github.com/MetaCubeX/mihomo</a></td><td>Clash 内核二进制与文档，第 9.1 节依据</td></tr>
+<tr><td>Clash Verge Rev</td><td><a href="https://github.com/clash-verge-rev/clash-verge-rev/releases" target="_blank" rel="noopener">官方 Releases</a></td><td>桌面 Clash 客户端下载</td></tr>
+<tr><td>FlClash</td><td><a href="https://github.com/chen08209/FlClash" target="_blank" rel="noopener">github.com/chen08209/FlClash</a></td><td>多平台 Clash 客户端下载</td></tr>
+<tr><td>Clash Meta for Android</td><td><a href="https://github.com/MetaCubeX/ClashMetaForAndroid" target="_blank" rel="noopener">github.com/MetaCubeX/ClashMetaForAndroid</a></td><td>Android Clash 客户端下载</td></tr>
+<tr><td>v2rayN / v2rayNG</td><td><a href="https://github.com/2dust/v2rayN/releases" target="_blank" rel="noopener">v2rayN Releases</a> · <a href="https://github.com/2dust/v2rayNG/releases" target="_blank" rel="noopener">v2rayNG Releases</a></td><td>Xray 类客户端下载</td></tr>
+</table>
+<h3>检测工具对照表</h3>
+<table>
+<tr><th>工具</th><th>链接</th><th>用途与使用时机</th></tr>
+<tr><td>出口 IP 查询</td><td><a href="https://api.ipify.org" target="_blank" rel="noopener">api.ipify.org</a></td><td>返回当前公网出口 IP 的纯文本；浏览器打开或终端 curl 均可。第 6、9、11 步验证使用</td></tr>
+<tr><td>IP 信息与 ASN</td><td><a href="https://ipinfo.io/" target="_blank" rel="noopener">ipinfo.io</a></td><td>查询 IP 的 ASN、归属与类型。第 1、2、6 步验货使用</td></tr>
+<tr><td>IP 纯净度</td><td><a href="https://ippure.com" target="_blank" rel="noopener">ippure.com</a> · <a href="https://ping0.cc" target="_blank" rel="noopener">ping0.cc</a></td><td>查询 IP 纯净度与风险分。第 1、2、10 步使用</td></tr>
+<tr><td>欺诈分查询</td><td><a href="https://www.ipqualityscore.com/free-ip-lookup-proxy-vpn-test/" target="_blank" rel="noopener">ipqualityscore.com</a></td><td>购买 ISP 出口前查询 IP 段欺诈分。第 2 步使用</td></tr>
+<tr><td>DNS 泄漏检测</td><td><a href="https://dnsleaktest.com" target="_blank" rel="noopener">dnsleaktest.com</a> · <a href="https://browserleaks.com/dns" target="_blank" rel="noopener">browserleaks.com/dns</a></td><td>查看实际使用的解析服务器。第 8.1 节验证使用</td></tr>
+<tr><td>WebRTC 检测</td><td><a href="https://browserleaks.com/webrtc" target="_blank" rel="noopener">browserleaks.com/webrtc</a></td><td>检测 WebRTC 是否暴露真实公网 IP。第 8.2 节验证使用</td></tr>
+<tr><td>综合检测</td><td><a href="https://ipleak.net" target="_blank" rel="noopener">ipleak.net</a></td><td>同一页面查看 IPv4、IPv6、DNS、WebRTC 四项。第 8 步综合验证使用</td></tr>
+<tr><td>Claude 可达性检测</td><td><a href="https://ip.net.coffee/claude/" target="_blank" rel="noopener">ip.net.coffee/claude/</a></td><td>检测当前出口 IP 能否正常访问 Claude。第 6、10 步按需使用</td></tr>
+</table>
+<p class="small">说明：本文全部 IP、端口、域名、路径均为示例值或占位符，不对应任何真实部署。商家价格、库存与政策以其官网页面在下单时的显示为准；软件功能与字段名称以各项目官方文档在部署时的版本为准，面板字段名称随版本可能略有差异，差异时以官方文档为准。未经实测验证的功能在正文中均已注明未验证，不作为配置依据。</p>
+</footer>
+
+</div>
+<script>
+(function(){
+  function fallbackCopy(text, btn){
+    var ta=document.createElement('textarea');
+    ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    var ok=false;
+    try{ ok=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+    btn.textContent= ok ? '已复制' : '复制失败';
+    setTimeout(function(){ btn.textContent='复制'; },2000);
+  }
+  document.querySelectorAll('.codecard').forEach(function(card){
+    var btn=card.querySelector('.copybtn');
+    var pre=card.querySelector('pre');
+    if(!btn||!pre) return;
+    btn.addEventListener('click', function(){
+      var text=pre.innerText||pre.textContent;
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          btn.textContent='已复制';
+          setTimeout(function(){ btn.textContent='复制'; },2000);
+        }, function(){ fallbackCopy(text, btn); });
+      } else { fallbackCopy(text, btn); }
+    });
+  });
+  document.querySelectorAll('table').forEach(function(table){
+    var rows=Array.prototype.slice.call(table.querySelectorAll('tr'));
+    if(!rows.length) return;
+    var headRow=null;
+    rows.forEach(function(r){ if(r.querySelector('th')) headRow=r; });
+    var thead=document.createElement('thead');
+    var tbody=document.createElement('tbody');
+    rows.forEach(function(r){ (r===headRow?thead:tbody).appendChild(r); });
+    if(headRow) table.appendChild(thead);
+    table.appendChild(tbody);
+    if(!headRow) return;
+    var labels=Array.prototype.map.call(headRow.querySelectorAll('th'), function(th){ return (th.textContent||'').trim(); });
+    Array.prototype.forEach.call(tbody.querySelectorAll('tr'), function(tr){
+      Array.prototype.forEach.call(tr.querySelectorAll('td'), function(td, i){
+        if(td.hasAttribute('colspan')) return;
+        if(i===0){ td.classList.add('cell-head'); return; }
+        if(labels[i]) td.setAttribute('data-label', labels[i]);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
